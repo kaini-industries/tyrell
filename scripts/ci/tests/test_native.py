@@ -81,6 +81,16 @@ class NativeGuards(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "store-guard"):
                 native.require_test_evidence(output, "tyrell-zero-store")
 
+    def test_old_session_suite_cannot_omit_terminal_job_control_regression(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            spec = native.PACKAGES["tyrell-zero-session"]
+            old_tests = tuple(name for name in spec["tests"] if name != "terminal-job-control")
+            (output / spec["summary"]).write_text(ctest_log(old_tests))
+            (output / spec["detail"]).write_text("Ran 59 tests in 0.1s\nOK\n")
+            with self.assertRaisesRegex(RuntimeError, "terminal-job-control"):
+                native.require_test_evidence(output, "tyrell-zero-session")
+
     def test_no_tests_found_and_all_skipped_unittest_cannot_pass(self):
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary)

@@ -88,6 +88,8 @@ class Completion:
         if (entry.pw_name != name or type(entry.pw_uid) is not int or entry.pw_uid != 1000 or
                 type(entry.pw_gid) is not int or entry.pw_gid <= 0 or entry.pw_dir != "/home/" + name):
             raise state.StateError("account-mismatch")
+        if getattr(entry, "pw_shell", None) != "/bin/bash":
+            raise state.StateError("account-shell-invalid")
         return state.Account(name, 1000, entry.pw_gid, entry.pw_dir)
 
     def checkpoint(self, name):
@@ -166,6 +168,7 @@ class Completion:
         state.commit_readiness(self.files, self.lookup)
 
     def finalized_ready(self, name):
+        self.current(name)
         account = state.configured_account(self.files, self.lookup)
         if account.name != self.name(name):
             raise state.StateError("account-mismatch")

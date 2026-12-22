@@ -1,0 +1,592 @@
+{
+  "schema": 1,
+  "kind": "tyrell-zero-native-cohort-status",
+  "recorded_date_local": "2026-12-01",
+  "timezone": "America/Chicago",
+  "recorded_at_utc": "2026-12-01T06:27:51.852991+00:00",
+  "status": "diagnostic-image-built-verified-independently-audited-awaiting-physical-test",
+  "scope": "Selected native cohort and verified fresh base file image; additive diagnostic image built/exported with passed derivation checks. Independent diagnostic artifact audit and all physical acceptance remain separate.",
+  "base_fixes": {
+    "owner_shell": "Selected UID1000 owner normalized to Bash after successful native migration and validated before readiness.",
+    "updates_terminal": "Background Updates help does not mutate APPLaunch terminal settings; background stdin fallback refused.",
+    "session_version": "0.3.2-1",
+    "upstream_feature_integration": false
+  },
+  "actual_native_build": {
+    "status": "passed",
+    "platform": "Linux ARM64",
+    "wizard_job_id": "20261201T034358717330Z-239b5fe1",
+    "wizard_sha256": "da000f2204d8d05454a23cff5a008e3f7d3ba566e4d0ea12ab7aa733a70faf5e",
+    "integration_job_id": "20261201T034552021396Z-c9936b21",
+    "session_package_sha256": "34cbdc50b7ff00311260d497b1dc4f67ab688d799499c0b71a2830bf4f4e4d2e",
+    "store_package_sha256": "597f0bcf1309c652f81f79dfdf1009d62678909c50939b0ccea9f4b8f4cf8aaa",
+    "store_package_bytes_unchanged": true,
+    "suites": {
+      "session": "passed",
+      "store": "passed",
+      "wizard": "passed"
+    },
+    "session_ctest_targets": 7,
+    "store_ctest_targets": 2,
+    "store_dpkg_lifecycle_checks": 9,
+    "store_dpkg_lifecycle_all_passed": true,
+    "store_lifecycle_host_dpkg_unchanged": true,
+    "limitations": [
+      "The native build itself is pre-image integration in disposable roots; its subsequent selected cohort is recorded under current_qualification.",
+      "New native packages have not been installed on the observed diagnostic card."
+    ]
+  },
+  "implementation_validation": {
+    "status": "implemented-frozen-independently-reviewed",
+    "source_fixture_observations": {
+      "image": {
+        "tests_run": 359,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 1,
+        "platform": "macOS",
+        "skip_scope": "Known host Unix-socket policy skip; target Linux suite remains a separate gate."
+      },
+      "builder": {
+        "tests_run": 194,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "platform": "macOS"
+      }
+    },
+    "source_fixture_reporting": "Counts observed in tool results; standalone full-suite report files were not retained. These are source-fixture observations, not a new Linux cohort proof.",
+    "independent_review": "Candidate context, native execution evidence, hash-cycle handling, lock selection and rollback reviews cleared their findings.",
+    "workflow": [
+      "Bound candidate SOURCE/BUILD/APT/APPS/COMPAT contexts remain separate from canonical locks.",
+      "Initial SOURCE and BUILD are invocation history; runtime metadata binds only APT/APPS/COMPAT.",
+      "Final SOURCE binds successful runtime evidence; final proof excludes SOURCE/BUILD pointer cycles.",
+      "Selection expects and backs up all five locks, publishes BUILD last, and restores only owned bytes."
+    ],
+    "files_sha256": {
+      "builder/zero-native-cohort.py": "616eea7b4c8300a184f3d916c7836747dbd12723ce125db3c05188ff0da631b3",
+      "builder/zero-lock.py": "6dcb5ba251ed482d67b1ee0b69704d0e52da374d2117a55c9c6d3e6374934303",
+      "builder/zero-tooling-prepare.py": "ec931b74ebe5ebe434af6cc8676a3c7cf8e74ce521d8b681d1692dde10f9f295",
+      "builder/zero-tooling-tests.py": "7c0b3cc7aa8441cb0696af6da3e95c015c49df6a6f3a62b1647029804aa14aa3",
+      "builder/zero-tooling-bind.py": "54fb0d1ecfed5079da400e2aef39e0f44f034c0d3f4f4596b4b4cc86849b244a",
+      "builder/zero-activation-bind.py": "8fbc130654a383559a0122cbd4aefc69b0b4e73378cd0fadddeecbac89d331ca",
+      "builder/zero-pipeline-smoke.py": "cdce9e6eea62c69270f187fdea16c1448bfc5f5928b6bf8465e5e927a4e02a2d",
+      "image/zero_inputs.py": "2be2e6cf0d8bba0c008e310843d0e3a6a36747fb4f668cf3f9c6c9ae988c63d7",
+      "image/profiles.py": "124973a4199236e275a6181ed10d7f889fb21d7d3c5663ad632c054ef002d7e2",
+      "image/zero-lock.py": "06ecb459961e3018cb27cfb0ca2a74a13071722e676230c0573e2db0b3ce8382",
+      "image/zero_pipeline.py": "3e2f4aad54cfbd89255c62e1620e7aa165a69dcb0f613f0e0f041b7b728e3e8a",
+      "image/run-zero-job.py": "2544da58cb76f133ccb3526e39200fb3d757e886a17ff90d9760611e6e421375",
+      "packages/tyrell-zero-session/src/terminal.hpp": "8576d71f09dd84e6211e561db6e7bda3ae7be51a63773a5219e8f64633ba5baf",
+      "packages/tyrell-zero-session/src/recovery.cpp": "5e5c8faf54c3fd83464a210158500668dc02592049deaa44f7b332b40b6840f5",
+      "packages/tyrell-zero-session/wizard/completion.py": "c3a7a93096bf47d65033958efefbe0e600d38b18adb9316dd44fbe62642291b1",
+      "packages/tyrell-zero-session/wizard/patches/identity.json": "62ad3058c74b3c42b7ff9c79afe00c16d5f8c46a55a126e4052bb7c2641f1022"
+    }
+  },
+  "runtime_capture_attempt": {
+    "job_id": "20261201T035218286872Z-b1a199c2",
+    "status": "failed",
+    "qualifying": false,
+    "guest_actions_completed": [
+      "authenticate-greetd",
+      "prepare",
+      "install",
+      "install-custom",
+      "snapshot-native"
+    ],
+    "guest_input_verification_before_and_after_passed": true,
+    "host_inputs_unchanged": false,
+    "write_locks_requested": false,
+    "failure_phase": "Host post-processing of retained package bytes after the guest checks completed.",
+    "error_class": "FileNotFoundError",
+    "error_scope": "A retained package pool file on Garage became unavailable. The later drive disappearance and operator-reported disconnections block further qualification.",
+    "reuse_as_success_permitted": false
+  },
+  "storage_blocker": {
+    "status": "authorized-apfs-reset-complete-fresh-vm-ready",
+    "operator_report": "After repeated disconnections and an Initialize prompt, the user explicitly authorized reformatting the Samsung T7 as APFS and reusing it for Tyrell.",
+    "observed_disappearance_utc": "2026-12-01T04:25:21Z",
+    "observed_scope": "The Garage volume path and external storage device were unavailable at that checkpoint.",
+    "latest_operator_report_is_a_successful_mount": false,
+    "mounted_apfs_work_storage": true,
+    "writes_stopped": false,
+    "initialization_or_format_performed_by_this_work": true,
+    "filesystem_repair_performed_by_this_work": false,
+    "user_storage_preference": "Reformat Garage as APFS and use it for Tyrell work.",
+    "trial_backend_state": "Stopped before erase; its external overlay was erased.",
+    "original_runtime_state": "Old VM filesystem and retained stage2 root erased; previous host metadata archived internally.",
+    "fresh_runtime_state": "Stopped cleanly after successful base and diagnostic exports; fresh 224 GiB VZ VM remains on Garage.",
+    "fresh_runtime_validation": "Readiness passed after correcting its tool PATH; native ARM64 C++ compilation/execution passed; dpkg audit empty; six previously affected toolchain packages verified; canonical image-dependency check verified 25 packages; host storage preflight passed.",
+    "original_backing_file_readonly_validation_pending": false,
+    "old_vm_recovered": false,
+    "historical_external_images_recovered": false,
+    "apfs_verification": "Read-only filesystem verification passed.",
+    "bounded_storage_smoke_test": "1 GiB file write, full synchronization and SHA-256 readback passed; not long-term drive qualification.",
+    "restored_seed_repository": "Verified internal frozen seed copy restored to Garage; every file size and SHA-256 matched.",
+    "restored_locked_assets": "All 55 application/BSP/camera assets restored from internal copies; every size and SHA-256 matched.",
+    "reset_evidence_directory": "artifacts/tyrell-garage-apfs-20261201"
+  },
+  "remaining_work": [
+    "Write and fully read back the new diagnostic image on the selected spare, then observe guide/setup/SSH/Status/Updates and actual reboot/cold-boot behavior.",
+    "Complete the remaining physical Z4 hardware/app/peripheral and recovery checks on this exact diagnostic identity before upstream integration.",
+    "Resource or battery claims require their separate matched-control evidence."
+  ],
+  "acceptance": {
+    "fresh_native_build_and_pre_image_integration_passed": true,
+    "new_runtime_capture_qualified": true,
+    "new_canonical_cohort_selected": true,
+    "new_image_built": true,
+    "new_image_qualified": true,
+    "hardware_qualified": false,
+    "full_z4_qualified": false,
+    "release_qualified": false,
+    "resource_or_battery_improvement_claimed": false,
+    "upstream_features_integrated": false,
+    "source_build_ready": true,
+    "new_base_image_built": true,
+    "new_base_image_qualified": true,
+    "diagnostic_image_built": true,
+    "diagnostic_image_exported": true,
+    "diagnostic_derivation_verified": true,
+    "diagnostic_artifact_independent_audit_passed": true,
+    "physical_boot_qualified": false,
+    "battery_qualified": false,
+    "new_image_qualification_scope": "Offline base-image verification and additive diagnostic derivation/export/artifact audit; physical hardware and release qualification remain separate."
+  },
+  "selected_locks_sha256": {
+    "tyrell-zero-build-inputs.json": "4e9795285d810002ecd0f9b19d7232f87e9c2893818952cfe2468e2caa872e84",
+    "tyrell-zero-session-source.json": "c821e274478adf1147c65c71aff0b5ef059569f93453eec5a0f3563c6c9beedc",
+    "tyrell-zero-apt.json": "6bfb14d52111bf3cad02d9f932a84a6f8691cef06f8918234ed85776243ca3b4",
+    "tyrell-zero-apps.json": "a58aedf6023c47f41132f6b333e845cbfca1dc4c4535108676fc54a83a3c3c47",
+    "tyrell-zero-native-compat.json": "d60150e38519a39695c8bff0a40118365010df31deac9e7b6f94ad8e882cf8db"
+  },
+  "evidence": {
+    "wizard_manifest": {
+      "path": "artifacts/tyrell-zero-native/20261201T034358717330Z-239b5fe1/manifest.json",
+      "bytes": 8660,
+      "sha256": "178bceeb3fbadb7c8bb7a86ddb22e9aedb783a0eaebb0619ed1f38052eefed4c",
+      "visibility": "local-build-evidence"
+    },
+    "wizard_binary": {
+      "path": "artifacts/tyrell-zero-native/20261201T034358717330Z-239b5fe1/LaunchWizard",
+      "bytes": 4354096,
+      "sha256": "da000f2204d8d05454a23cff5a008e3f7d3ba566e4d0ea12ab7aa733a70faf5e",
+      "visibility": "local-build-evidence"
+    },
+    "wizard_execution_result": {
+      "path": "build/zero-native/jobs/20261201T034358717330Z-239b5fe1/result.json",
+      "bytes": 229,
+      "sha256": "e2d39a4b06056db957acee49ec4ee2920a5e361464939bd3a7b75782ab995dc0",
+      "visibility": "local-build-evidence"
+    },
+    "native_manifest": {
+      "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/manifest.json",
+      "bytes": 788,
+      "sha256": "e7b0bca5d8b6064ea84daee4d6b57f6eaff3995ee7dfd8b85c83bbb4127a37c2",
+      "visibility": "local-build-evidence"
+    },
+    "native_source_manifest": {
+      "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/source-manifest.json",
+      "bytes": 7297,
+      "sha256": "421d7e8b985fc490f12c1761a075cf459c7c749a948a18239f13f5a1d2b9603e",
+      "visibility": "local-build-evidence"
+    },
+    "native_execution_result": {
+      "path": "build/zero-native/jobs/20261201T034552021396Z-c9936b21/result.json",
+      "bytes": 229,
+      "sha256": "8f38a097e69061e6a28a3e345e263f602dcd4ba131d5eb537680c0e71650a5e5",
+      "visibility": "local-build-evidence"
+    },
+    "pre_image_integration": {
+      "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/pre-image-qualification.json",
+      "bytes": 3209,
+      "sha256": "a076d87ea8ee96ecc040ba624b81dc5915c6d017165d1fc5f97ea6b92914311b",
+      "visibility": "local-build-evidence"
+    },
+    "session_build": {
+      "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/session-build-manifest.json",
+      "bytes": 3814,
+      "sha256": "d0377798e2385569777e84b79d692daabffde9f233df95614c3e34e968d915c4",
+      "visibility": "local-build-evidence"
+    },
+    "session_ctest": {
+      "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/session-tests.txt",
+      "bytes": 1022,
+      "sha256": "fd0b55cc53405ed449070c4677054c9fda2e22404718ab884f4e265a2b4e72bb",
+      "visibility": "local-build-evidence"
+    },
+    "store_build": {
+      "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-build-manifest.json",
+      "bytes": 1629,
+      "sha256": "5cbf936af97d5e65fe0e36e30cb1750f9384c20b6439e5caa5589a8cd37940c4",
+      "visibility": "local-build-evidence"
+    },
+    "store_ctest": {
+      "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-tests.txt",
+      "bytes": 502,
+      "sha256": "b0a2576b4ca4b13b1476ad4716340af9622a3dc352a52f6614fcc68042e7ba1c",
+      "visibility": "local-build-evidence"
+    },
+    "store_lifecycle": {
+      "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-lifecycle.json",
+      "bytes": 1798,
+      "sha256": "d1fa7d6eb4ae2bc33d2a135f2af226394e515c1fd42c8e1dbc57e5393d61461f",
+      "visibility": "local-build-evidence"
+    },
+    "session_package": {
+      "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/tyrell-zero-session_0.3.2-1_arm64.deb",
+      "bytes": 1186664,
+      "sha256": "34cbdc50b7ff00311260d497b1dc4f67ab688d799499c0b71a2830bf4f4e4d2e",
+      "visibility": "local-build-evidence"
+    },
+    "store_package": {
+      "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/tyrell-zero-store_0.1.1-1_arm64.deb",
+      "bytes": 24646,
+      "sha256": "597f0bcf1309c652f81f79dfdf1009d62678909c50939b0ccea9f4b8f4cf8aaa",
+      "visibility": "local-build-evidence"
+    },
+    "failed_runtime_capture": {
+      "path": "artifacts/tyrell-zero-locks/20261201T035218286872Z-b1a199c2/capture-execution.json",
+      "bytes": 19285,
+      "sha256": "eddf51fd674a540b6e9e7bd180e055a32265de8e713a3ed59eabb08b30b8f17b",
+      "visibility": "local-build-evidence"
+    },
+    "guest_system_qualification": {
+      "path": "artifacts/tyrell-zero-locks/20261201T035218286872Z-b1a199c2/system-qualification.json",
+      "bytes": 3984,
+      "sha256": "8fb0f2cf592d258731b549725c5f6edbf1a82b61012a14bffc7a2c55000364d5",
+      "visibility": "local-build-evidence"
+    },
+    "guest_input_verification_after": {
+      "path": "artifacts/tyrell-zero-locks/20261201T035218286872Z-b1a199c2/guest-inputs-after.json",
+      "bytes": 2667,
+      "sha256": "0deefabad137568ac253abe9186f79d8df2ad57b56e034c5b7c4b46a3246a391",
+      "visibility": "local-build-evidence"
+    },
+    "storage_disconnection_report": {
+      "path": "artifacts/tyrell-zero-qemu-backend-recovery-20261201/operator-storage-disconnect.json",
+      "bytes": 429,
+      "sha256": "982517c9c7e7b633496407e9e7c047609efae552c2008476845ee563fe96f4e6",
+      "visibility": "local-operational-evidence"
+    },
+    "garage_path_disappearance": {
+      "path": "artifacts/tyrell-zero-garage-path-disappearance-20261201.json",
+      "bytes": 1161,
+      "sha256": "378f2df7b941609cf9cd9378a8102e15d973630dc8352db92b7fdff09862f169",
+      "visibility": "local-operational-evidence"
+    },
+    "runtime_rollback": {
+      "path": "artifacts/tyrell-zero-qemu-backend-recovery-20261201/rollback-after-disconnection.json",
+      "bytes": 519,
+      "sha256": "14b51cdf266a388cb982064a063160e067e0c165c6d10e326c9069af63ea2464",
+      "visibility": "local-operational-evidence"
+    },
+    "updates_arm64_terminal_regression": {
+      "path": "artifacts/tyrell-zero-updates-tty-20261201T032616Z/result.json",
+      "bytes": 2059,
+      "sha256": "cfb77281b1111bd1e2958cb48ad2daa942ecb00a67687e59aa189ce9ed17fa85",
+      "visibility": "local-build-evidence"
+    },
+    "observed_development_baseline": {
+      "path": "research/tyrell-zero-observed-baseline-2026-11-30.json",
+      "bytes": 16883,
+      "sha256": "43d8d39c33e17541a723dfcf9dd01125a293cc1951f6335c9f3437c93806a541",
+      "visibility": "local-build-evidence"
+    },
+    "current_pipeline_qualification": {
+      "path": "research/tyrell-zero-native-cohort-qualification-2026-12-01.json",
+      "bytes": 40438,
+      "sha256": "0ba84f6667cee8681337693d4810db8da8fe445204d2d8cc3c053b837ffba95f",
+      "visibility": "local-build-evidence"
+    },
+    "current_runtime_capture": {
+      "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/capture-execution.json",
+      "bytes": 30153,
+      "sha256": "f03fbd542b412c3c73cffe029b6ed72a9af60d03fe98cb47648cce36250efb2c",
+      "visibility": "local-build-evidence"
+    },
+    "current_activation_verification": {
+      "path": "artifacts/tyrell-zero-root-qualification/20261201T055059102275Z-550812a3/image-verification.json",
+      "bytes": 3716211,
+      "sha256": "88adaf2419f6c903d4f906cf5154acecef92c911d996671e392fce21991fbc8e",
+      "visibility": "local-build-evidence"
+    },
+    "current_linux_tests": {
+      "path": "artifacts/tyrell-zero-tooling-tests/20261201T055302Z-964d365b/results/host-tests.json",
+      "bytes": 20808,
+      "sha256": "da594e83f4ce4a0a99654a964785607595d21ad03d22cf23db765fa4985256ef",
+      "visibility": "local-build-evidence"
+    },
+    "current_runner_preparation": {
+      "path": "artifacts/tyrell-zero-tooling-prepare/20261201T055212110753Z-2d508151/runner-prepare.json",
+      "bytes": 19202,
+      "sha256": "9b14cdccbe127675e42d60a1249a357009e3d8de2601b308802b1f105455f11c",
+      "visibility": "local-build-evidence"
+    },
+    "current_runner_failures": {
+      "path": "artifacts/tyrell-zero-tooling-tests/20261201T055302Z-964d365b/results/smoke-report.json",
+      "bytes": 9530,
+      "sha256": "92883b0aa8097597501db80730b3cde5fb2a2bf67d683068894f18a8dcd54979",
+      "visibility": "local-build-evidence"
+    },
+    "current_bsp_replay": {
+      "path": "artifacts/tyrell-zero-tooling-tests/20261201T055302Z-964d365b/results/bsp-replay.json",
+      "bytes": 212564,
+      "sha256": "9bc3b0eeb97f0c741c0d56e9ed809860884b004d041658f7c735d9e32f124d4c",
+      "visibility": "local-build-evidence"
+    },
+    "fresh_base_image_result": {
+      "path": "artifacts/tyrell-zero-diagnostic-rebuild-20261201/base-image-result.json",
+      "bytes": 2070,
+      "sha256": "1ebc53b7a3bf9ca919c68739727d265f10c24a063c439fbd542ae2dc3e1a709f",
+      "visibility": "local-build-evidence"
+    },
+    "diagnostic_manifest": {
+      "path": "/Volumes/garage/tyrell-build/diagnostic-images/native032-development-01/diagnostic-manifest.json",
+      "bytes": 3564,
+      "sha256": "06a6d08349846adfa30f30b2af0b99d888c4164094662aa0d985aeca6db05aa7",
+      "visibility": "local-build-evidence"
+    },
+    "diagnostic_derivation": {
+      "path": "/Volumes/garage/tyrell-build/diagnostic-images/native032-development-01/results/derivation-report.json",
+      "bytes": 12156,
+      "sha256": "ed7a7987826758089b191b6e17f4ba17b2afffdd6be19280a657dc427e08fb71",
+      "visibility": "local-build-evidence"
+    },
+    "diagnostic_file_delta": {
+      "path": "/Volumes/garage/tyrell-build/diagnostic-images/native032-development-01/results/exact-file-delta.json",
+      "bytes": 2268,
+      "sha256": "2434d7c7dddca1fc9561a8b888cca61d1d10525f8fbb4406ca3c766a36da9298",
+      "visibility": "local-build-evidence"
+    },
+    "diagnostic_linux_tests": {
+      "path": "artifacts/tyrell-zero-diagnostic-rebuild-20261201/diagnostics-linux-02.stdout.log",
+      "bytes": 221,
+      "sha256": "2a98030fdf254bf3a24eb0fea1245ddb6bb49631332889878959c02c701011f9",
+      "visibility": "local-build-evidence"
+    }
+  },
+  "history": [
+    {
+      "recorded_at_utc": "2026-12-01T04:31:18.050874+00:00",
+      "status": "native-build-passed-runtime-capture-failed-storage-diagnostics-required",
+      "record": {
+        "path": "artifacts/tyrell-zero-diagnostic-rebuild-20261201/status-before-cohort-reconcile/research/tyrell-zero-native-cohort-2026-11-30.json",
+        "sha256": "64eb4fa26f752e0a3eefd3b79a50b630db2bfe65d4e7e8404c6cf1c3889ea535",
+        "bytes": 15621
+      },
+      "scope": "Pre-selection status retained byte-for-byte; its failed runtime capture and macOS fixture observations remain historical evidence."
+    },
+    {
+      "recorded_at_utc": "2026-12-01T05:59:55.633579+00:00",
+      "status": "native-cohort-selected-fresh-base-image-building",
+      "record": {
+        "path": "artifacts/tyrell-zero-diagnostic-rebuild-20261201/status-before-diagnostic-finalization/research/tyrell-zero-native-cohort-2026-11-30.json",
+        "sha256": "87f96c71678f1f08239c2930399d5c0636ceb81b7f9a77147fdbcbe8be0d2fd9",
+        "bytes": 22091
+      },
+      "scope": "Selected-cohort status while fresh base image construction was in progress; preserved byte-for-byte."
+    }
+  ],
+  "current_qualification": {
+    "status": "passed-and-canonically-selected",
+    "scope": "pre-image-pipeline",
+    "proof": {
+      "path": "research/tyrell-zero-native-cohort-qualification-2026-12-01.json",
+      "bytes": 40438,
+      "sha256": "0ba84f6667cee8681337693d4810db8da8fe445204d2d8cc3c053b837ffba95f",
+      "visibility": "local-build-evidence"
+    },
+    "fresh_seed": {
+      "summary": {
+        "path": "artifacts/tyrell-fresh-seed-rebuild-20261201/result.json",
+        "bytes": 2240,
+        "sha256": "5773cc32374142d9e0fc9f3c8165af0fb59dabc8558f44593e405ddecc6d6b6a",
+        "visibility": "local-build-evidence"
+      },
+      "job_id": "20261201T054421877744Z-9716413b",
+      "actual_installed_packages": {
+        "stage0": 206,
+        "stage1": 239,
+        "stage2": 943
+      },
+      "all_inventories_exact": true,
+      "exported_evidence_files_verified": 20,
+      "live_builder_packages_unchanged": true
+    },
+    "runtime_capture": {
+      "job_id": "20261201T054902044816Z-929199a2",
+      "status": "passed",
+      "execution": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/capture-execution.json",
+        "bytes": 30153,
+        "sha256": "f03fbd542b412c3c73cffe029b6ed72a9af60d03fe98cb47648cce36250efb2c",
+        "visibility": "local-build-evidence"
+      },
+      "installed_system_packages": 948,
+      "installed_total_packages": 952
+    },
+    "fresh_activation": {
+      "job_id": "20261201T055059102275Z-550812a3",
+      "checks_passed": 24520,
+      "activation_receipt_existed_before": false,
+      "verifier_exit_code": 0
+    },
+    "linux_tests": {
+      "platform": "Linux ARM64",
+      "suites": 6,
+      "tests": 656,
+      "skipped": 0,
+      "status": "passed"
+    },
+    "runner_failure_checks": {
+      "checks": 35,
+      "status": "passed"
+    },
+    "bsp_replay": {
+      "runs": 2,
+      "module_count_per_run": 16,
+      "overlay_count_per_run": 391,
+      "outputs_equal_each_other_and_retained": true,
+      "live_builder_packages_unchanged": true
+    },
+    "package_invariants": {
+      "only_installed_version_change": "tyrell-zero-session 0.3.1-1 -> 0.3.2-1",
+      "apt_lock_bytes_unchanged": true,
+      "status_store_power_package_bytes_unchanged": true,
+      "vendor_sdk_launcher_bsp_pins_unchanged": true
+    },
+    "selection": {
+      "backup_directory": "artifacts/tyrell-zero-diagnostic-rebuild-20261201/previous-selected-locks",
+      "result": {
+        "path": "artifacts/tyrell-zero-diagnostic-rebuild-20261201/select.stdout.log",
+        "bytes": 356,
+        "sha256": "9390cda2637aeb817d60e9ac7c236d05d326352d00bdfdf0aeafde50fbea8caa",
+        "visibility": "local-build-evidence"
+      },
+      "source_build_ready": true
+    },
+    "source_stage_scope": "The separate fresh seed producer replayed stage0-2. Runtime qualification installed native packages into a copy of that retained seed; the qualifier itself did not replay pi-gen stages."
+  },
+  "current_image_job": {
+    "job_id": "20261201T055628769930Z-eb177899",
+    "attempt": 1,
+    "phase": "base-image-built-verified-exported",
+    "status": "passed",
+    "image_built": true,
+    "image_qualified": true,
+    "independent_file_checks": 24539,
+    "manifest": "/Volumes/garage/tyrell-build/images/20261201T055628769930Z-eb177899-attempt-0001/image-manifest.json",
+    "manifest_sha256": "279c9e351a380878a84bfabb76a20cc1335e078dce23c869d37ac0a8a542a0ce",
+    "raw_image": {
+      "bytes": 4294967296,
+      "name": "tyrell-zero-trixie-arm64-lite.img",
+      "sha256_after": "494d017bd086fa8a15a07d73157cdc9e951be098790f16f0ad9b776469665a4e",
+      "sha256_before": "494d017bd086fa8a15a07d73157cdc9e951be098790f16f0ad9b776469665a4e"
+    },
+    "compressed_image_sha256": "4ce8ff31215f62481ef5df6fea45b0105eb14f722ba71266214e0d47eae1b9a6",
+    "compressed_payload_sha256": "494d017bd086fa8a15a07d73157cdc9e951be098790f16f0ad9b776469665a4e",
+    "diagnostic_image_built": true,
+    "diagnostic_image_exported": true,
+    "hardware_qualified": false
+  },
+  "previous_selected_locks_sha256": {
+    "tyrell-zero-build-inputs.json": "3c83bdd560064c4cd4116db3a55421a5336bda62c070a60db31800752b493c85",
+    "tyrell-zero-session-source.json": "f2dfa6b919e011c7d330ad87b76d269ac927f637b007cae727a1153a454ab9c1",
+    "tyrell-zero-apt.json": "6bfb14d52111bf3cad02d9f932a84a6f8691cef06f8918234ed85776243ca3b4",
+    "tyrell-zero-apps.json": "d160b3ef0f12ccdc112b4e59022e33507317c35cf1606b9e76864cdf2d2a920a",
+    "tyrell-zero-native-compat.json": "a5cbced79ace5b35cbf38f80e8700d028b47cc08fcd8a190d2e3da9123e69257"
+  },
+  "previous_selected_locks_backup": "artifacts/tyrell-zero-diagnostic-rebuild-20261201/previous-selected-locks",
+  "diagnostic_image": {
+    "diagnostic_id": "native032-development-01",
+    "classification": "development-diagnostic",
+    "status": "exported-development-diagnostic",
+    "output_directory": "/Volumes/garage/tyrell-build/diagnostic-images/native032-development-01",
+    "raw": {
+      "file": "tyrell-zero-native032-development-01.img",
+      "bytes": 4294967296,
+      "sha256": "e0f13edd31f29974591d5ebf667cb4e777ee14619305521a58dc97305681734f"
+    },
+    "compressed": {
+      "file": "tyrell-zero-native032-development-01.img.xz",
+      "bytes": 1180158064,
+      "sha256": "5645d9fda893de0e66214688c0b4c24df69b33a387457c6af500630384d98fa0"
+    },
+    "compressed_payload_sha256": "e0f13edd31f29974591d5ebf667cb4e777ee14619305521a58dc97305681734f",
+    "manifest": {
+      "path": "/Volumes/garage/tyrell-build/diagnostic-images/native032-development-01/diagnostic-manifest.json",
+      "bytes": 3564,
+      "sha256": "06a6d08349846adfa30f30b2af0b99d888c4164094662aa0d985aeca6db05aa7",
+      "visibility": "local-build-evidence"
+    },
+    "execution": {
+      "path": "/Volumes/garage/tyrell-build/diagnostic-images/native032-development-01/execution.json",
+      "bytes": 3396,
+      "sha256": "a747e895d1b62f7f8b8be317d59631a56c7ad7a7385ae5b35da18ae610f8dd65",
+      "visibility": "local-build-evidence"
+    },
+    "derivation_report": {
+      "path": "/Volumes/garage/tyrell-build/diagnostic-images/native032-development-01/results/derivation-report.json",
+      "bytes": 12156,
+      "sha256": "ed7a7987826758089b191b6e17f4ba17b2afffdd6be19280a657dc427e08fb71",
+      "visibility": "local-build-evidence"
+    },
+    "exact_file_delta": {
+      "path": "/Volumes/garage/tyrell-build/diagnostic-images/native032-development-01/results/exact-file-delta.json",
+      "bytes": 2268,
+      "sha256": "2434d7c7dddca1fc9561a8b888cca61d1d10525f8fbb4406ca3c766a36da9298",
+      "visibility": "local-build-evidence"
+    },
+    "checksum_list": {
+      "path": "/Volumes/garage/tyrell-build/diagnostic-images/native032-development-01/SHA256SUMS",
+      "bytes": 4363,
+      "sha256": "32ea6401f91abcc586fd7ad3cf2ca3361b39ca878d4ebb0e14163d3a12d51dc1",
+      "visibility": "local-build-evidence"
+    },
+    "derivation_validation": {
+      "new_regular_files": 4,
+      "new_symlinks": 2,
+      "changed_existing_entries": 0,
+      "removed_entries": 0,
+      "boot_partition_unchanged": true,
+      "mbr_unchanged": true,
+      "outside_root_partition_unchanged": true,
+      "package_database_unchanged": true,
+      "unit_syntax_validation": "passed",
+      "read_only_reopen_validation_passed": true,
+      "live_builder_dpkg_unchanged": true,
+      "image_programs_executed": false,
+      "services_started": false
+    },
+    "linux_diagnostic_tests": {
+      "tests": 34,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "platform": "Linux ARM64",
+      "report": {
+        "path": "artifacts/tyrell-zero-diagnostic-rebuild-20261201/diagnostics-linux-02.stdout.log",
+        "bytes": 221,
+        "sha256": "2a98030fdf254bf3a24eb0fea1245ddb6bb49631332889878959c02c701011f9",
+        "visibility": "local-build-evidence"
+      }
+    },
+    "independent_artifact_audit": {
+      "status": "passed",
+      "passed": true,
+      "report": {
+        "path": "artifacts/tyrell-zero-diagnostic-rebuild-20261201/final-artifact-audit.json",
+        "bytes": 2351,
+        "sha256": "5489c35c26d3e90c6437580804e7a3f48774dbeef228b37d5352892ad39b0769"
+      },
+      "files_verified": 43,
+      "original_entries_compared": 79102,
+      "standard_xz_payload_sha256": "e0f13edd31f29974591d5ebf667cb4e777ee14619305521a58dc97305681734f",
+      "physical_boot_tested": false
+    },
+    "physical_boot": "not tested",
+    "hardware_qualified": false,
+    "release_qualified": false,
+    "battery_qualified": false
+  }
+}

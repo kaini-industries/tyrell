@@ -21,9 +21,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGES = {
     "tyrell-zero-session": {
-        "version": "0.3.1-1", "summary": "session-tests.txt",
+        "version": "0.3.2-1", "summary": "session-tests.txt",
         "detail": "session-test-detail.txt",
-        "tests": ("session-state", "recovery-version", "recovery-render",
+        "tests": ("terminal-job-control", "session-state", "recovery-version", "recovery-render",
                   "updates-help-text", "updates-help-render", "native-wizard-transaction"),
     },
     "tyrell-zero-store": {

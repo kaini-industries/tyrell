@@ -1,0 +1,610 @@
+{
+  "schema": 1,
+  "profile": "tyrell-zero",
+  "scope": "pre-image-pipeline",
+  "status": "passed",
+  "refresh_kind": "native-cohort-refresh",
+  "created_utc": "2026-12-01T05:54:16.480053+00:00",
+  "tests": {
+    "host": "passed",
+    "runner_prepare": "passed",
+    "runtime_root": "passed",
+    "runner_failure": "passed",
+    "bsp_replay": "passed"
+  },
+  "fresh_native_build": true,
+  "fresh_runtime_activation": true,
+  "fresh_source_stage_replay": false,
+  "full_image_built": false,
+  "exported_image_qualified": false,
+  "hardware_qualified": false,
+  "battery_qualified": false,
+  "device_access": false,
+  "sd_card_access": false,
+  "previous_locks_sha256": {
+    "tyrell-zero-build-inputs.json": "3c83bdd560064c4cd4116db3a55421a5336bda62c070a60db31800752b493c85",
+    "tyrell-zero-session-source.json": "f2dfa6b919e011c7d330ad87b76d269ac927f637b007cae727a1153a454ab9c1",
+    "tyrell-zero-apt.json": "6bfb14d52111bf3cad02d9f932a84a6f8691cef06f8918234ed85776243ca3b4",
+    "tyrell-zero-apps.json": "d160b3ef0f12ccdc112b4e59022e33507317c35cf1606b9e76864cdf2d2a920a",
+    "tyrell-zero-native-compat.json": "a5cbced79ace5b35cbf38f80e8700d028b47cc08fcd8a190d2e3da9123e69257"
+  },
+  "previous_qualification": {
+    "path": "research/tyrell-zero-baseline-tooling-refresh-2026-11-30.json",
+    "sha256": "807d4add6c9d793c7b6c37b9661b9aa6bfd26c7b7181ffcc615274f97719fe07",
+    "bytes": 20551
+  },
+  "candidate_context": {
+    "path": "artifacts/tyrell-zero-native032-final-20261201/candidate-input-context.json",
+    "sha256": "5117703637f8bb55859164e3224b84688e4a9e1f9c2fefb21e22540db088b049",
+    "bytes": 1365
+  },
+  "finalization_manifest": {
+    "path": "artifacts/tyrell-zero-native032-final-20261201/finalization-manifest.json",
+    "sha256": "2e9e0939b40349c7a0756ddcc5c371536a2da2ef048ffef9bfa8a7e2fa01edbd",
+    "bytes": 1559
+  },
+  "files_sha256": {
+    "builder/build-image.sh": "24ac6e0356b2c7e280999ebfaffb8cc4012fd907bbb9f364f0ac93d051e5a9fa",
+    "builder/build-package.sh": "e87a2a4a7ddcb45fda4651dab316c82f2965357ea3843bc31a605631e48ee1f2",
+    "builder/build-stock-image.sh": "bd913a336bf8358b96fa482be199aec8a5484fb6c25e118911649dc0e14b96a1",
+    "builder/build-zero-image.sh": "cb6b48240553f4e9e559d98ec3b4eec941ce6d72a92d6efe2fb7ac47a30198e1",
+    "builder/build-zero-native.sh": "1b953712320afbebb3d7c467c464a134813a462e245fa14e03ed644f2a86d11e",
+    "builder/build-zero-packages.sh": "2840d20236b14afcb64ea4d27bf9307e75f28c5b6a45f1973d8cad264226d345",
+    "builder/ensure-image-deps.sh": "cdc3ef0f400501ee54cadf5de18f7b908430954bb76f06098cd18bf73b3d66de",
+    "builder/ensure-video-deps.sh": "2cdf0941e97add0901f58b761faeb1aca39620849098ee2904fa01cc0afc7bec",
+    "builder/ensure-zero-vendor-deps.sh": "5b0d5a14df0584e2b6fb94e37563d719068850e5f8809eecfd5a3da36d61046f",
+    "builder/image-dependencies.txt": "c5cbae8b9d2984d477247afaf5974900703c11293efdbe5757dfe2575e9be07b",
+    "builder/lima.yaml": "ea531d4769f88f5cafe47f85462452c2271e2256d9c5cc665215d18179627707",
+    "builder/tests/fixtures/zero-sdk-SConstruct_tool.json": "bdcdd08a7b58a0091515ac42ee34a161e7da1a0c5c5848d3d884502b0fe1928f",
+    "builder/tests/test_builder.py": "a71e40a0c0b2dc4bc5ac7733224e69d96abf47fd2d25fa2aaf2f93772fd216be",
+    "builder/tests/test_builder_resources.py": "0224c62f7882420321dd06fb85b4151a70eec37dd9d47db8d0453f0d77a5c5b9",
+    "builder/tests/test_image_deps.py": "5ef6358bd7dcd140cf5461bfc97511bf152564fae31fbd72d0b04659912ecade",
+    "builder/tests/test_zero.py": "1148c68476f0cff26abd43baad3eaf64035d650c68bec798aa55f5f6fa4668b3",
+    "builder/tests/test_zero_activation_bind.py": "359d0cc23419fd821ecb83284b7bc6c19b3643cdbb69ac3480ff9bb57e6716da",
+    "builder/tests/test_zero_bsp_check.py": "d6aa5cbf8330b66c84230eb1de9ab74cbcb0abb9abc3a9d3c2c318265e53598b",
+    "builder/tests/test_zero_capture_provenance.py": "e1421f6102977f3b75bcea353ebb6f046892c2b71c24163482673ccec17535fa",
+    "builder/tests/test_zero_integration.py": "f8a1fe8841d6bd31e25d9d8474775b0f899f02c21880b9d6cd74472a938aa6df",
+    "builder/tests/test_zero_lock_guest.py": "e82ca6c2e94bcce12082986c0e0160061793652d556d8a600c33cca6e8dc979b",
+    "builder/tests/test_zero_native_cohort.py": "ed305a5d5d096419ba8058f75423ae7ab48b8a9bda79330ab0531bddec174029",
+    "builder/tests/test_zero_native_execution_graph.py": "45fc488911a508b6222f420d05c940e707b1ad41bff08af001b02f0ddc7e030f",
+    "builder/tests/test_zero_root_qualification.py": "e53bbc1334b4cb45cfac78cd138e9c0ff5d8f2e6b04e437a1f2de3af2443424f",
+    "builder/tests/test_zero_store_lifecycle.py": "41c72f959953b417e79aca95c0eb50ca5bea61ae619bbc5b047544af0b1791a7",
+    "builder/tests/test_zero_tooling_bind.py": "61f6bb7cffd8502b0d7e4122044273ded60ce4efd03fd9a1ab0bf29b4e53aa42",
+    "builder/tests/test_zero_tooling_launchers.py": "a56a16de201bf6e6b4c66b75644a1612be7823e9388965220f04270536449d3f",
+    "builder/tests/test_zero_vendor.py": "171576faae9a497ca2a2722fde19de5996a40c81b52b1c31f95b7818d9967599",
+    "builder/verify-package.sh": "9427d9de967cd04606063fbd82408d67cf7e16164213ac049eaced3e3448ec5e",
+    "builder/write-manifest.py": "6c4b4809f31a28b59ad5f212dc07edbfbea8d46df93d8188ddd60f2998ab833f",
+    "builder/zero-activation-bind.py": "8fbc130654a383559a0122cbd4aefc69b0b4e73378cd0fadddeecbac89d331ca",
+    "builder/zero-bsp-check.py": "14d6aa68d81246ce810969dd96c79875593b8a5b1e57901f261026d7ac864495",
+    "builder/zero-guest.py": "cc9550093a1c80e1e967be84825c28bf8e4a7fac5b8abf0236366724a83673bf",
+    "builder/zero-integration-guest.py": "d5b7ec2ffb68aca2963b5e21ac283261ef55b05e4e85564d80e615315e817831",
+    "builder/zero-integration.py": "37678133fd94d09496481daee33d8ba940c0320d37c61b2221f5f271a1460920",
+    "builder/zero-lock-guest.py": "f305062dd98b0b3971037646c3cf401451f685cd07bb19e3f85d158725c795f0",
+    "builder/zero-lock.py": "6dcb5ba251ed482d67b1ee0b69704d0e52da374d2117a55c9c6d3e6374934303",
+    "builder/zero-native-cohort.py": "616eea7b4c8300a184f3d916c7836747dbd12723ce125db3c05188ff0da631b3",
+    "builder/zero-native-guest.py": "827a1c66f1c0f7459d189dc9d23c4bf7547cf5cb83826c6bfd34c94a4e3f370f",
+    "builder/zero-pipeline-smoke.py": "cdce9e6eea62c69270f187fdea16c1448bfc5f5928b6bf8465e5e927a4e02a2d",
+    "builder/zero-store-lifecycle.py": "fec767003c81de65bc612dd4be4f2033c00f38337e9fdb6846986c3069d267f3",
+    "builder/zero-tooling-bind.py": "54fb0d1ecfed5079da400e2aef39e0f44f034c0d3f4f4596b4b4cc86849b244a",
+    "builder/zero-tooling-prepare.py": "ec931b74ebe5ebe434af6cc8676a3c7cf8e74ce521d8b681d1692dde10f9f295",
+    "builder/zero-tooling-tests.py": "7c0b3cc7aa8441cb0696af6da3e95c015c49df6a6f3a62b1647029804aa14aa3",
+    "builder/zero-vendor-dependencies.txt": "b5964f56d0952d0b8f19814c3926e20eac7c0750ef04e2d1d3b8001b64f18ca6",
+    "builder/zero-vendor.py": "6fe457e448b8fb38ec4d1d95bfef4287520f03995575fbfbf0e9c9454ae217ad",
+    "builder/zero.py": "dd3e885a58e0570c90f5a7f8d313e8d9fce7c89cd1579d8fa253a6c6bc453e04",
+    "image/apt-lock.py": "b6835fd0ae073c962fcbf1925e1e4ad3ff4469edb2b3ccb176664583a5d3f811",
+    "image/baseline-apps.json": "a84e1404041594cc94236e7590effc7a655a49e64c18b2e8353f9fc63e7fc0de",
+    "image/bsp/patches/README.md": "9f3caa629f49198815195044b7534fc98858daadaf72a8d81eae2bae9ba83474",
+    "image/bsp/variant.py": "66632423cfd4441d89492deba182559308e8d1b347341bfe1a939029d1026c59",
+    "image/bsp/variants/README.md": "3147b65b77790b2cb61fdbf1e4d863d955b2d63f1692cdcf30e2114c01220a30",
+    "image/build-image.py": "d3f35ede1337d25b00400869e4e7b50dcb78852ba07145701ddba5f984be9629",
+    "image/build_lock.py": "4c54ec45634b9672c99163b86d04c2d425fa79bd211a8bfc7a6b9614ac07c82a",
+    "image/camera-packages.json": "070cf852959bd4981827cf0ed79c143ecf29d73226c4f168e9831b4a1938b8ef",
+    "image/contracts/tyrell-zero-hardware-nov19.json": "725610b8a319f420671a62c75d621c51da3e0a7f195fc3c90c53088fc2d72e6e",
+    "image/contracts/tyrell-zero-hardware.json": "9251b81ea7d175600c2dec4565b2a9687e09a4a2c87c36e19ebb4d7d1c903491",
+    "image/contracts/tyrell-zero-power.json": "99803052bb1f7e03c5ccdeab8b14c831d019bee290248e199dd3bf0e4885465a",
+    "image/contracts/tyrell-zero-splash.json": "0925b683d1a1b82e1de0cf50e71ae5577457c1eca1875b88fa24a84d6a72e7c1",
+    "image/overlay-stock.py": "9704dcc32a5932a72a8108d57ef59deecce8fafdd91bff7ea8cef304ee5a69de",
+    "image/prepare-vendor.py": "c2fdbd4cc16f77f6b51024cb8ce2e35adbf7b1e880e11a47567b09759d177156",
+    "image/prepare-zero.py": "44e8b5b4ffa47e5e503385c7eba60c3b376f10448dbc244ff10c2ac81e7b0258",
+    "image/profiles.py": "124973a4199236e275a6181ed10d7f889fb21d7d3c5663ad632c054ef002d7e2",
+    "image/profiles/tyrell-zero.json": "200a85b4846dfc808e26a1d523b1386e2a3bfe78cdd844da2b22401062a0a190",
+    "image/resources.py": "38b701287ace42d3300891ce1a818ffd0589602f4744e37eff7f1697cc93cd74",
+    "image/resume.py": "010dc017807e70933d7f426653c897d1649951cd38091a6a9889d686cdb6473e",
+    "image/run-job.sh": "42568575af4872619a02a95486f542f9c358151183118dc00021c97e416f2041",
+    "image/run-zero-job.py": "2544da58cb76f133ccb3526e39200fb3d757e886a17ff90d9760611e6e421375",
+    "image/stock-image.json": "4f978b5ac927ca5daae7f94ee115cf9770ea0db73cf918125a97c6f9e47d7565",
+    "image/stock-image.py": "f74ef9288e798ad0e74ee5ec8c69e670bc5a2da830a01018f73ad262823a4c88",
+    "image/tests/apt_integration.py": "4f14df8a21d9ef5c37c47e2330224131bf90e9b10cb1b5b0b15b2997ffabf865",
+    "image/tests/guest_lifecycle_smoke.py": "70748a6754bbffaa484ea2f540e0fbd587fdb4254d893dfd74be949e4d2f762c",
+    "image/tests/test_apt_lock.py": "fe3973bbd82d53f5e1d9d270a04f5f1fa125d21a22b7ba7c039fcf98bb432f9e",
+    "image/tests/test_bsp_variant.py": "31da633522ece1f628080c77131ac763496ab8ffedc56a92b9e4a00bbcd60d80",
+    "image/tests/test_lifecycle.py": "09dc34095d65edad676c118dae58a482cc9bdc875cdd4c448f9c465aa02e3324",
+    "image/tests/test_overlay_stock.py": "6cc0cf6e8f796adf621e20ebc8f02d240aa40e5266c40bcbd044b0f6b55bc30c",
+    "image/tests/test_prepare_vendor.py": "05889bdc67d19f31dc721a0345c6336e9c1dc36776b6bc65e08b0603a260e696",
+    "image/tests/test_profiles.py": "ac37dacc2f834470ac4f3f42978fafc80bd5eb8cff73823765bbf6685f1ec320",
+    "image/tests/test_resources.py": "810095785b4d58fc7e14f5fb3890c2bac7f27ac2986b1798ac0d94fc0fa25fde",
+    "image/tests/test_resume.py": "dd139b772abe919bda49e423b9ea7f1d40814195fc874b6b642fdf16df5d9def",
+    "image/tests/test_stock_image.py": "87b6cf5bf44cd542dfcd6bd41326eaadc175c54f78ea74dfbc87df432a11938e",
+    "image/tests/test_stock_lifecycle.py": "78214977977024655ff3ac83807080184d6f2adb87a35bfc41b5316835a99b47",
+    "image/tests/test_stock_verifier.py": "c00f3eda80324fc04c88195b452ae559dc799310d998644327acba222b867f98",
+    "image/tests/test_zero_activation.py": "df353378468817d3d9c6b098c575d63124f513a88ff72ccbfd36cfce0dad9c1c",
+    "image/tests/test_zero_inputs.py": "ff44fa6ddd9c32d22344830c824bb6e955a38ffe3c3e094814c6f27a6556c745",
+    "image/tests/test_zero_locks.py": "db3830e5bc566f324710cf6e292a99084edc645cf1fc3e33147f4506dff1a70a",
+    "image/tests/test_zero_pipeline.py": "686386efd1844f3c0438131cc97c789292878994e911c6ad3d904521032a0037",
+    "image/tests/test_zero_verifier.py": "20a54e7494a7e2b7bdf9aa4fa93f856822dcf98da0835e56395c5af47fa5d359",
+    "image/verify-image.py": "c94c55d630a147972090b7b62f03a4a9d763974f2e442b324bc25fb9d5bad718",
+    "image/verify-zero.py": "9a5ff49e222319760fd58c95541333cb0d3c28078af6a837c77947fcff528fcc",
+    "image/write-manifest.py": "8b6f107164b3220d5ce358a661bd8e7d2bb984e7f836218d8883eba9a064eaa8",
+    "image/zero-baseline-apps.json": "5a41bd708c151b85898f619222b54d2bd671c25b9a0c1931a33687bf3a54a06d",
+    "image/zero-camera-packages.json": "3f31057a729b99e7d6049f10fdde8955e53e1f5ee4ba54d58bcc3e1fa9d86ed7",
+    "image/zero-lock.py": "06ecb459961e3018cb27cfb0ca2a74a13071722e676230c0573e2db0b3ce8382",
+    "image/zero_activation.py": "8955b84cf1da495a040534fe354990154ee898aebaec9c58a31117410cc7ce92",
+    "image/zero_inputs.py": "2be2e6cf0d8bba0c008e310843d0e3a6a36747fb4f668cf3f9c6c9ae988c63d7",
+    "image/zero_pipeline.py": "3e2f4aad54cfbd89255c62e1620e7aa165a69dcb0f613f0e0f041b7b728e3e8a",
+    "image/zero_resume.py": "ce2fe0e79729d8d2cd43e03f350ff9aa5136e2dcaddd13f4bc7314012c4e76c7",
+    "locks/tyrell-zero-seed-apt.json": "4016f27e11664a903559b80971f65a0cbe91699fcdffbe70daa65ccb751fad00",
+    "packages/tyrell-zero-power-policy/LICENSE": "32ffb7f513a2faaac16d737dd235030b3992728c2a142434f9496bc4d3fa2a32",
+    "packages/tyrell-zero-power-policy/README.md": "399f8a7d70900ed17fa07cf54657f7eb9745c6891c9b528773c418bf589c272e",
+    "packages/tyrell-zero-power-policy/build-package.py": "717c47476b8af7af899836a14d6e0d18abbf07378a61f88eecc3185a20810635",
+    "packages/tyrell-zero-power-policy/config/power-policy.json": "78edb50bbe4b0c054b6dd186fa405f96b106a67ccfd3f8dc7df6abbc322884a9",
+    "packages/tyrell-zero-power-policy/power_policy.py": "7b743d07fc7966c33bbe39c319bb32b4a87504726e1a6b30247d6a34174a1aa4",
+    "packages/tyrell-zero-power-policy/templates/ondemand-factor-1.conf.inactive": "2cb452390e97b42b2b5933b774e0dcaa2e5b07eaf5f2893bed51fc3e7e934d0c",
+    "packages/tyrell-zero-power-policy/tests/test_power_policy.py": "35ae96b6cee1735ba69fb25dbbe0d1cf6fcd5a44e83dc18c49b9c2d80e75369e",
+    "packages/tyrell-zero-power-policy/tyrell-zero-power-policy": "e6f2f6c96a7770b5597abefc5505fd98f28747e3bad9c4ef254cb846a8d33556",
+    "packages/tyrell-zero-session/CMakeLists.txt": "5504ddc208d761e10792834a2d95c4297d6a7f0e0ab643c2a7ae0495afdd9b5b",
+    "packages/tyrell-zero-session/LICENSE": "4a17d8102480fb0f196627f1decb54b42b647f8fbffdc5617c9ba448ba21dc2a",
+    "packages/tyrell-zero-session/README.md": "7033cbba2dca48e725bac52574fa7d7a4bf62e75ce5bbf321e2e658fb2ffa8b3",
+    "packages/tyrell-zero-session/bin/tyrell-zero-session": "5582208f3742ae0a5a800602472634f53fa8be4c6f9f738bc4221b025b21e188",
+    "packages/tyrell-zero-session/bin/tyrell-zero-session-state": "b7a6f2c532d8970a5613c337d2485e9143d47ba02ce8f3bd0faeebde392450d5",
+    "packages/tyrell-zero-session/build-package.py": "a5c86604ffd31ea28d208b59c369075ca1802d996e60d537f7726e637f87d60a",
+    "packages/tyrell-zero-session/profile/activation.json": "355a3ee1dfdba04a6285c6ab40e933d9825a25a8e34c3b948d7e7619576b7e87",
+    "packages/tyrell-zero-session/profile/integration-required.json": "37056e9baa541282bff36f1ee3b6fbf03166204bbf559c3fb867a96546bd57ff",
+    "packages/tyrell-zero-session/profile/logind.conf": "fc8557e053aa19742c0405d0c25da840c7fba52018ac8c128fa662ab96f7b9eb",
+    "packages/tyrell-zero-session/src/recovery.cpp": "5e5c8faf54c3fd83464a210158500668dc02592049deaa44f7b332b40b6840f5",
+    "packages/tyrell-zero-session/src/state.py": "1304e65f06eebf0d8b8dd9e677dea4a0831c0ee8631ce2d2eae60ab5d1604ca4",
+    "packages/tyrell-zero-session/src/supervisor.py": "653e51cc3a72a7db2fbadde21916e297ff9c365f2ebc48f4b49d6f97be1fd878",
+    "packages/tyrell-zero-session/src/terminal.hpp": "8576d71f09dd84e6211e561db6e7bda3ae7be51a63773a5219e8f64633ba5baf",
+    "packages/tyrell-zero-session/system/tyrell-zero-boot-state.service": "13154a03d8f38b870672e94702114088d2a38755ffead4307c5cde52c24bfd9b",
+    "packages/tyrell-zero-session/system/tyrell-zero-session.service": "25c14aad91fa22019ef53d9583be6b3263bd39a3dd2b75db4bd1e8fe105c324f",
+    "packages/tyrell-zero-session/system/tyrell-zero-wizard.service": "6fea0e2c4dca75fa6fb39db0ebc8e99720b8e687fdf6cdfa8b1a4d0aedfb515f",
+    "packages/tyrell-zero-session/system/tyrell-zero.target": "1ebb18bcffca51cc83b24e34738ec6ea3de6fc228689cf9e8db272edfe600b2a",
+    "packages/tyrell-zero-session/tests/terminal_job_control_test.cpp": "e3a9e7f519788d029c2ba1c71fa5f8ae871274e8d3f04b6e07f72cc0660d54f3",
+    "packages/tyrell-zero-session/tests/test_session.py": "71c9e53cb044f9fdc94eaccf81969fe5743720a1b99dbd8ffff87a3f187cd658",
+    "packages/tyrell-zero-session/wizard/README.md": "a1fd37cb6c8e3ee32ad94eee540c7079f0172d1522c94c9027ac6cefb3f64f1f",
+    "packages/tyrell-zero-session/wizard/apply-patches.py": "ef46aff88ab386e643270041b608f698f736b08b6ff5e57148787648ab26c180",
+    "packages/tyrell-zero-session/wizard/completion.py": "c3a7a93096bf47d65033958efefbe0e600d38b18adb9316dd44fbe62642291b1",
+    "packages/tyrell-zero-session/wizard/native_config.py": "d468199b9bd6bc6f471377777afd0b18d73369fb95a2d48224febbb1ef75edb3",
+    "packages/tyrell-zero-session/wizard/patches/0001-native-wizard-completion.patch": "7eed951df7fecbff331faaaed4e4971b064f3ee60768a5a5db2b321616d4a8ac",
+    "packages/tyrell-zero-session/wizard/patches/identity.json": "62ad3058c74b3c42b7ff9c79afe00c16d5f8c46a55a126e4052bb7c2641f1022",
+    "packages/tyrell-zero-session/wizard/tests/fixtures/config_defaults.mk": "b04847f37c5e88c1bbc170f058462e5bef17ceeca52afe0d10d2ef79ad30bd32",
+    "packages/tyrell-zero-session/wizard/tests/fixtures/linux_x86_cross_cp0_config_defaults.mk": "b1670fdcac827fc47504d36ced37979a0f3728ad09ab5e25c8742c4c412e5863",
+    "packages/tyrell-zero-session/wizard/tests/fixtures/main.cpp": "45c6d164d02a8c00407e782071c9253a72d011f332f9499aa4bfe8fad1d95fff",
+    "packages/tyrell-zero-session/wizard/tests/fixtures/wizard_service.cpp": "6f33ac70069851617c5e48706ade6e55387e9682b9c06f601008e08096fd9b8c",
+    "packages/tyrell-zero-session/wizard/tests/fixtures/wizard_service.h": "658a1c2df839171b6ea508e9f1689e39f0055c65ce67316acac754e0884c2ffd",
+    "packages/tyrell-zero-session/wizard/tests/test_native_config.py": "80f049252a6025c2d045c5c8c80672035e842011a7364ff3ef41d088e472ecf9",
+    "packages/tyrell-zero-session/wizard/tests/test_wizard.py": "6c1253b5ce5c36803e99c346ccfbbaa716548428e71e2527bd6ae651610bd16f",
+    "packages/tyrell-zero-session/wizard/tyrell-zero-wizard-complete": "43ac2afb578696fe48aa5217efe9fc1b93e33acfcf87d569a20d4dd9db7fc3bc",
+    "packages/tyrell-zero-store/CMakeLists.txt": "eb669455f83fd70d94c173bda34500d220e76a51020a7dbde0200a19530099fe",
+    "packages/tyrell-zero-store/LICENSE": "6cc753f8c238aae60531a83451ac90360c088a0ba67b3bd29c4554ce7091e24d",
+    "packages/tyrell-zero-store/README.md": "245b0c5758bd722cf18f1a8ab601ab0c9532ff3988b6e67a86efb20b1057335e",
+    "packages/tyrell-zero-store/activate-image.py": "c425511d6b7b60ae8c9d73ad628efe39cdaa348a79d914e02ef595a2cdbcbfbb",
+    "packages/tyrell-zero-store/bin/appstore-package-helper": "e75c7550a4c166b4d846dbb000359d2d6fc41021c0e81244be7694ac4a9e9c7e",
+    "packages/tyrell-zero-store/build-package.py": "d1d1abf6ac4ce470955640eda2fa72863c33b2ec4e57cf7a4dff8d8aaa541a32",
+    "packages/tyrell-zero-store/config/store-catalog.json": "c244363ce8df9b92a23760dffcc2c7479ccac87b45c2197add9f44c5b83aaecb",
+    "packages/tyrell-zero-store/config/store-policy.json": "c98a158ec922a3e09d468f2a53e35baa3946ac71c3c6c7ef9388769b329ffb1f",
+    "packages/tyrell-zero-store/guard.py": "38be3a02e408288866bdb5ac1156fe902ae887658b12a5ae94e01282940d326d",
+    "packages/tyrell-zero-store/src/dispatcher.cpp": "fdf9ca8ca785acfeb8a3e020b12ba535722d212e05c67f11b8d48f02c37b703c",
+    "packages/tyrell-zero-store/src/routing.hpp": "5c6b684e5c836342cb62e82b40437f06033dc3b446525c9e0d9a1a0ece7e1aa5",
+    "packages/tyrell-zero-store/tests/routing.cpp": "e20fcbac392e0e1813cf774f5b764c8bcbb5a395fb0fb4742aae27f3f3598d6b",
+    "packages/tyrell-zero-store/tests/test_guard.py": "99bfab3a9f7507a1fd392e7ca1f8f698c306a8b38f64d001684c942eba795eed",
+    "scripts/builder": "a76d021327cffc2b62acba03fb4c9992a19a8b6a3b7fc144c3f42b0b102e33f0"
+  },
+  "locks_sha256": {
+    "tyrell-zero-session-source.json": "c821e274478adf1147c65c71aff0b5ef059569f93453eec5a0f3563c6c9beedc",
+    "tyrell-zero-apt.json": "6bfb14d52111bf3cad02d9f932a84a6f8691cef06f8918234ed85776243ca3b4",
+    "tyrell-zero-apps.json": "a58aedf6023c47f41132f6b333e845cbfca1dc4c4535108676fc54a83a3c3c47",
+    "tyrell-zero-native-compat.json": "d60150e38519a39695c8bff0a40118365010df31deac9e7b6f94ad8e882cf8db"
+  },
+  "runtime_verification": {
+    "path": "artifacts/tyrell-zero-root-qualification/20261201T055059102275Z-550812a3/image-verification.json",
+    "sha256": "88adaf2419f6c903d4f906cf5154acecef92c911d996671e392fce21991fbc8e",
+    "bytes": 3716211
+  },
+  "runtime_metadata": {
+    "path": "artifacts/tyrell-zero-root-qualification/20261201T055059102275Z-550812a3/image-metadata.json",
+    "sha256": "7a04a87271779494a37ce2384c6526fbb95f050ce85baa16b800ba225489530a",
+    "bytes": 1420
+  },
+  "runtime_input_archive": {
+    "path": "artifacts/tyrell-zero-root-qualification/20261201T055059102275Z-550812a3/input.tar",
+    "sha256": "473e40ac8b1d373e1343272322a849508c28bdc222850de07cad6f87567363d4",
+    "bytes": 4280320
+  },
+  "qualification_execution": {
+    "path": "artifacts/tyrell-zero-root-qualification/20261201T055059102275Z-550812a3/qualification-execution.json",
+    "sha256": "69c462c7fc3c62feb3c8c00a4d79c42903d536d94634386dc0ae4e84b10c3bb7",
+    "bytes": 2969
+  },
+  "activation_receipt": {
+    "path": "artifacts/tyrell-zero-root-qualification/20261201T055059102275Z-550812a3/activation-receipt.json",
+    "sha256": "00eb8539db6efb9236a1086212128940cb534a2b208642f85173a7b2b203011d",
+    "bytes": 2111007
+  },
+  "runtime_capture": {
+    "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2",
+    "guest_root": "/var/tmp/tyrell-zero-lock-20261201T054902044816Z-929199a2/rootfs",
+    "reports": {
+      "apt-check.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/apt-check.txt",
+        "sha256": "75fd9149bd0dcc5ebffa2a404f88547567f01a0ec38734642e63bf99a33626bc",
+        "bytes": 161
+      },
+      "apt-simulation.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/apt-simulation.txt",
+        "sha256": "1bab058b3058feaea751cff05f7b46d6b9c34fb8b4050f37d3079df071406b38",
+        "bytes": 2810
+      },
+      "apt-update.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/apt-update.txt",
+        "sha256": "30c87f4ff1117335e8af84a589bd1c1f9354eeef820b1bed6e384e963d49ae34",
+        "bytes": 1111
+      },
+      "custom-apt-check.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/custom-apt-check.txt",
+        "sha256": "75fd9149bd0dcc5ebffa2a404f88547567f01a0ec38734642e63bf99a33626bc",
+        "bytes": 161
+      },
+      "custom-install.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/custom-install.txt",
+        "sha256": "db25fa186884493acbe6b5239a18d5dc6baa1b0d66d0577d38a2142bb6d98f4f",
+        "bytes": 1077
+      },
+      "dpkg-audit.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/dpkg-audit.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "dpkg-install.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/dpkg-install.txt",
+        "sha256": "18cb8bec8ae30bc59b2cdebf12bfd9b8f3f2d89128d732dd9a3a64bc1f289427",
+        "bytes": 2225
+      },
+      "greetd-authentication.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/greetd-authentication.json",
+        "sha256": "e35b68717c2886146ad0ef961b5918192bb651eb2567aaca9b983cc1b7f76e1e",
+        "bytes": 1704
+      },
+      "installed-system.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/installed-system.json",
+        "sha256": "1c6b15ff6cf8f4ca2d234905ce5ac4fe7cf59b215c5f72fc1c39f0bb39d2626c",
+        "bytes": 57481
+      },
+      "installed-with-apps.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/installed-with-apps.json",
+        "sha256": "0c6426ace3252d75a23bdd8ccc5480ecd188bf39e06e5adedafa474ddd3bf5d3",
+        "bytes": 57730
+      },
+      "live-builder-packages-after.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/live-builder-packages-after.txt",
+        "sha256": "d611db498f81ce23b19cbd5c23ade97ad318e9b26d78fd2e83be06f90e08f154",
+        "bytes": 27066
+      },
+      "live-builder-packages-before.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/live-builder-packages-before.txt",
+        "sha256": "d611db498f81ce23b19cbd5c23ade97ad318e9b26d78fd2e83be06f90e08f154",
+        "bytes": 27066
+      },
+      "locks/tyrell-zero-apps.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/locks/tyrell-zero-apps.json",
+        "sha256": "a58aedf6023c47f41132f6b333e845cbfca1dc4c4535108676fc54a83a3c3c47",
+        "bytes": 8143
+      },
+      "locks/tyrell-zero-apt.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/locks/tyrell-zero-apt.json",
+        "sha256": "2e75f5ba1b2ca0249c57174bb066ad129e819775bc71eb55482735b1d915116e",
+        "bytes": 1942901
+      },
+      "locks/tyrell-zero-native-compat.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/locks/tyrell-zero-native-compat.json",
+        "sha256": "d60150e38519a39695c8bff0a40118365010df31deac9e7b6f94ad8e882cf8db",
+        "bytes": 2099734
+      },
+      "system-qualification.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/system-qualification.json",
+        "sha256": "327f156fdfc6d6532f49b752267066d523a260366384b7be4f07af3c0ebd9a7d",
+        "bytes": 3984
+      },
+      "transaction.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/transaction.json",
+        "sha256": "fe6d9a2380fa2ce16a044e5bfef36574cf19b3c62a5c5a09082b26e7193ee50e",
+        "bytes": 2793
+      }
+    },
+    "native_evidence": {
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/InRelease": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/InRelease",
+        "sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+        "bytes": 140420
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/Packages.gz": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/Packages.gz",
+        "sha256": "dd3ed05e971bdc544b7d04b810cd07dd82dd244fba6442b8ea045b2e4a1bd39f",
+        "bytes": 12800988
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/Release": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/Release",
+        "sha256": "85db0e6a65df5e63f8fc362ea469eac0f123df5b639a7eefdd08435cac082e83",
+        "bytes": 138610
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/debian-archive-keyring.pgp": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/debian-archive-keyring.pgp",
+        "sha256": "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017",
+        "bytes": 55918
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/greetd-control.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/greetd-control.json",
+        "sha256": "892acf0e316f1a05fc1800b900d99b3f250bee1d131ddc498a95eab33ddec342",
+        "bytes": 853
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/custom-apt-check.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/custom-apt-check.txt",
+        "sha256": "75fd9149bd0dcc5ebffa2a404f88547567f01a0ec38734642e63bf99a33626bc",
+        "bytes": 161
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/custom-install.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/custom-install.txt",
+        "sha256": "db25fa186884493acbe6b5239a18d5dc6baa1b0d66d0577d38a2142bb6d98f4f",
+        "bytes": 1077
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/greetd-authentication.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/greetd-authentication.json",
+        "sha256": "e35b68717c2886146ad0ef961b5918192bb651eb2567aaca9b983cc1b7f76e1e",
+        "bytes": 1704
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/installed-system.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/installed-system.json",
+        "sha256": "1c6b15ff6cf8f4ca2d234905ce5ac4fe7cf59b215c5f72fc1c39f0bb39d2626c",
+        "bytes": 57481
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/installed-with-apps.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/installed-with-apps.json",
+        "sha256": "0c6426ace3252d75a23bdd8ccc5480ecd188bf39e06e5adedafa474ddd3bf5d3",
+        "bytes": 57730
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/native-build-manifest.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/native-build-manifest.json",
+        "sha256": "e7b0bca5d8b6064ea84daee4d6b57f6eaff3995ee7dfd8b85c83bbb4127a37c2",
+        "bytes": 788
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/native-ldd.txt": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/native-ldd.txt",
+        "sha256": "4005a5ce30f4fed5d88efc57db0a715652cad11434a2a0a1dc04840e5a7d7fd2",
+        "bytes": 63072
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/power-policy-build-manifest.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/power-policy-build-manifest.json",
+        "sha256": "9e840529e2314319a3565fdad32e3fddb4fcd0cdb0877754fa7520b571a26122",
+        "bytes": 1519
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/status-provenance.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/status-provenance.json",
+        "sha256": "859c1f0411879711e826671244d0c2c5d282d03aa446518423df413436b95eb9",
+        "bytes": 914
+      },
+      "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/system-qualification.json": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/system-qualification.json",
+        "sha256": "327f156fdfc6d6532f49b752267066d523a260366384b7be4f07af3c0ebd9a7d",
+        "bytes": 3984
+      },
+      "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/session-build-manifest.json": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/session-build-manifest.json",
+        "sha256": "d0377798e2385569777e84b79d692daabffde9f233df95614c3e34e968d915c4",
+        "bytes": 3814
+      },
+      "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/session-tests.txt": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/session-tests.txt",
+        "sha256": "fd0b55cc53405ed449070c4677054c9fda2e22404718ab884f4e265a2b4e72bb",
+        "bytes": 1022
+      },
+      "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/source-manifest.json": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/source-manifest.json",
+        "sha256": "421d7e8b985fc490f12c1761a075cf459c7c749a948a18239f13f5a1d2b9603e",
+        "bytes": 7297
+      },
+      "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-build-manifest.json": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-build-manifest.json",
+        "sha256": "5cbf936af97d5e65fe0e36e30cb1750f9384c20b6439e5caa5589a8cd37940c4",
+        "bytes": 1629
+      },
+      "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-lifecycle.json": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-lifecycle.json",
+        "sha256": "d1fa7d6eb4ae2bc33d2a135f2af226394e515c1fd42c8e1dbc57e5393d61461f",
+        "bytes": 1798
+      },
+      "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-tests.txt": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-tests.txt",
+        "sha256": "b0a2576b4ca4b13b1476ad4716340af9622a3dc352a52f6614fcc68042e7ba1c",
+        "bytes": 502
+      }
+    },
+    "execution": {
+      "witness": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/capture-execution.json",
+        "sha256": "f03fbd542b412c3c73cffe029b6ed72a9af60d03fe98cb47648cce36250efb2c",
+        "bytes": 30153
+      },
+      "previous_build_lock_input": {
+        "path": "locks/tyrell-zero-build-inputs.json",
+        "sha256": "3c83bdd560064c4cd4116db3a55421a5336bda62c070a60db31800752b493c85",
+        "bytes": 1237
+      },
+      "guest_inputs_before": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/guest-inputs-before.json",
+        "sha256": "244cdc489433cf98ea2947f60390a5f59b8d5b9d18c1d43a0623209639f76d94",
+        "bytes": 2668
+      },
+      "guest_inputs_after": {
+        "path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/guest-inputs-after.json",
+        "sha256": "b7d8901361ea15cb6e999a4b7971a96a0546d10ec92148f12fa16f7635e09e60",
+        "bytes": 2667
+      }
+    }
+  },
+  "native_execution": {
+    "integration_directory": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21",
+    "reports": {
+      "manifest.json": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/manifest.json",
+        "sha256": "e7b0bca5d8b6064ea84daee4d6b57f6eaff3995ee7dfd8b85c83bbb4127a37c2",
+        "bytes": 788
+      },
+      "source-manifest.json": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/source-manifest.json",
+        "sha256": "421d7e8b985fc490f12c1761a075cf459c7c749a948a18239f13f5a1d2b9603e",
+        "bytes": 7297
+      },
+      "pre-image-qualification.json": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/pre-image-qualification.json",
+        "sha256": "a076d87ea8ee96ecc040ba624b81dc5915c6d017165d1fc5f97ea6b92914311b",
+        "bytes": 3209
+      },
+      "session-build-manifest.json": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/session-build-manifest.json",
+        "sha256": "d0377798e2385569777e84b79d692daabffde9f233df95614c3e34e968d915c4",
+        "bytes": 3814
+      },
+      "store-build-manifest.json": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-build-manifest.json",
+        "sha256": "5cbf936af97d5e65fe0e36e30cb1750f9384c20b6439e5caa5589a8cd37940c4",
+        "bytes": 1629
+      },
+      "store-lifecycle.json": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-lifecycle.json",
+        "sha256": "d1fa7d6eb4ae2bc33d2a135f2af226394e515c1fd42c8e1dbc57e5393d61461f",
+        "bytes": 1798
+      },
+      "session-tests.txt": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/session-tests.txt",
+        "sha256": "fd0b55cc53405ed449070c4677054c9fda2e22404718ab884f4e265a2b4e72bb",
+        "bytes": 1022
+      },
+      "store-tests.txt": {
+        "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-tests.txt",
+        "sha256": "b0a2576b4ca4b13b1476ad4716340af9622a3dc352a52f6614fcc68042e7ba1c",
+        "bytes": 502
+      }
+    },
+    "input_archive": {
+      "path": "build/zero-native/jobs/20261201T034552021396Z-c9936b21/input.tar",
+      "sha256": "e7fbac462bc4b22862b62e08975ea25b61675ee1068ae3b5c0e8f160fcf1657e",
+      "bytes": 77086720
+    },
+    "execution_result": {
+      "path": "build/zero-native/jobs/20261201T034552021396Z-c9936b21/result.json",
+      "sha256": "8f38a097e69061e6a28a3e345e263f602dcd4ba131d5eb537680c0e71650a5e5",
+      "bytes": 229
+    },
+    "build_log": {
+      "path": "build/zero-native/jobs/20261201T034552021396Z-c9936b21/build.log",
+      "sha256": "133e15d0ad05f4183232cecc69111234e2e2e61e5fb6dd57ec301403a5719b58",
+      "bytes": 3762
+    },
+    "wizard_receipt_sha256": "178bceeb3fbadb7c8bb7a86ddb22e9aedb783a0eaebb0619ed1f38052eefed4c",
+    "source_sha256": "f8452634070f2c5e3fa7f42728a928cc24d52e625f40447ab0dfe95077f086bc",
+    "wizard_execution": {
+      "directory": "artifacts/tyrell-zero-native/20261201T034358717330Z-239b5fe1",
+      "receipt": {
+        "path": "artifacts/tyrell-zero-native/20261201T034358717330Z-239b5fe1/manifest.json",
+        "sha256": "178bceeb3fbadb7c8bb7a86ddb22e9aedb783a0eaebb0619ed1f38052eefed4c",
+        "bytes": 8660
+      },
+      "binary": {
+        "path": "artifacts/tyrell-zero-native/20261201T034358717330Z-239b5fe1/LaunchWizard",
+        "sha256": "da000f2204d8d05454a23cff5a008e3f7d3ba566e4d0ea12ab7aa733a70faf5e",
+        "bytes": 4354096
+      },
+      "source_manifest": {
+        "path": "build/zero-native/jobs/20261201T034358717330Z-239b5fe1/source-manifest.json",
+        "sha256": "edcac2fe8e6f55e700fd5f27581b5a68741b843c806b3c72ef23e4578d363f19",
+        "bytes": 3650
+      },
+      "input_archive": {
+        "path": "build/zero-native/jobs/20261201T034358717330Z-239b5fe1/input.tar",
+        "sha256": "0fb814e161bd136307ee07160f9dfa23564ba4e658ef6d188a03fae0a1ca375c",
+        "bytes": 203427840
+      },
+      "execution_result": {
+        "path": "build/zero-native/jobs/20261201T034358717330Z-239b5fe1/result.json",
+        "sha256": "e2d39a4b06056db957acee49ec4ee2920a5e361464939bd3a7b75782ab995dc0",
+        "bytes": 229
+      },
+      "build_log": {
+        "path": "build/zero-native/jobs/20261201T034358717330Z-239b5fe1/build.log",
+        "sha256": "326623151f81123ef147675e8f4600e6a4cc5c2c6bd0a1563f287f9ea617c513",
+        "bytes": 781
+      }
+    }
+  },
+  "qualifier_input_verification": {
+    "qualifier_inputs_before": {
+      "path": "artifacts/tyrell-zero-root-qualification/20261201T055059102275Z-550812a3/qualifier-inputs-before.json",
+      "sha256": "392b6e9d20fd7c2c46e7f9f90237f9cd1643854dd5fcf809cc45ffe7c5752f24",
+      "bytes": 3995
+    },
+    "qualifier_inputs_after": {
+      "path": "artifacts/tyrell-zero-root-qualification/20261201T055059102275Z-550812a3/qualifier-inputs-after.json",
+      "sha256": "5996f2537fbdfa17e0f18164733467af8c7d158022f4f21c52ccca96569cf47a",
+      "bytes": 3994
+    }
+  },
+  "host_tests": {
+    "path": "artifacts/tyrell-zero-tooling-tests/20261201T055302Z-964d365b/results/host-tests.json",
+    "sha256": "da594e83f4ce4a0a99654a964785607595d21ad03d22cf23db765fa4985256ef",
+    "bytes": 20808
+  },
+  "host_execution": {
+    "source_manifest": {
+      "path": "artifacts/tyrell-zero-tooling-tests/20261201T055302Z-964d365b/source-manifest.json",
+      "sha256": "342695575b23478d0811f07b6db82c563a1384bca88006b93308447738eab306",
+      "bytes": 113516
+    },
+    "source_archive": {
+      "path": "artifacts/tyrell-zero-tooling-tests/20261201T055302Z-964d365b/source.tar.gz",
+      "sha256": "a6586fdf45a3126978a22eaead20510dd05c01c719aa30c76e9881e3549be42f",
+      "bytes": 44136003
+    },
+    "run_summary": {
+      "path": "artifacts/tyrell-zero-tooling-tests/20261201T055302Z-964d365b/results/run-summary.json",
+      "sha256": "4a64f2d5f6658f478b4dbd0d32f7077efdddcce13d602634f4627789224bf341",
+      "bytes": 841
+    }
+  },
+  "runner_prepare": {
+    "path": "artifacts/tyrell-zero-tooling-prepare/20261201T055212110753Z-2d508151/runner-prepare.json",
+    "sha256": "9b14cdccbe127675e42d60a1249a357009e3d8de2601b308802b1f105455f11c",
+    "bytes": 19202
+  },
+  "runner_failure_fixture": {
+    "path": "artifacts/tyrell-zero-tooling-tests/20261201T055302Z-964d365b/results/smoke-report.json",
+    "sha256": "92883b0aa8097597501db80730b3cde5fb2a2bf67d683068894f18a8dcd54979",
+    "bytes": 9530
+  },
+  "bsp_replay": {
+    "path": "artifacts/tyrell-zero-tooling-tests/20261201T055302Z-964d365b/results/bsp-replay.json",
+    "sha256": "9bc3b0eeb97f0c741c0d56e9ed809860884b004d041658f7c735d9e32f124d4c",
+    "bytes": 212564
+  },
+  "native_qualification": {
+    "path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/pre-image-qualification.json",
+    "sha256": "a076d87ea8ee96ecc040ba624b81dc5915c6d017165d1fc5f97ea6b92914311b",
+    "bytes": 3209
+  },
+  "fresh_activation_job_id": "20261201T055059102275Z-550812a3",
+  "runtime_check_count": 24520,
+  "host_test_count": 656,
+  "host_skipped_count": 0,
+  "native_runner_assertion_count": 35,
+  "bsp_modules_per_replay": 16,
+  "bsp_overlays_per_replay": 391,
+  "selected_seed_lock_sha256": "4016f27e11664a903559b80971f65a0cbe91699fcdffbe70daa65ccb751fad00"
+}

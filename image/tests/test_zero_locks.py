@@ -42,6 +42,81 @@ class ZeroLocks(unittest.TestCase):
         (root / 'apt-lock.json').write_text(json.dumps(lock))
         return lock
 
+    def candidate_closure(self, root):
+        """Synthetic integration bytes, with evidence rooted in the real project."""
+        apt_root = root / 'repository';apt_root.mkdir()
+        apt = self.repository(apt_root)
+        def put(name, data):
+            path = root / name;path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+            return path
+        def ref(path):
+            return dict(input_path=str(path.relative_to(root)), filename=path.name,
+                        bytes=path.stat().st_size, sha256=checksum(path.read_bytes()))
+        qualification = {'scope': 'pre-image-integration', 'status': 'passed',
+                         'physical_hardware_qualified': False,
+                         'suites': {'session': 'passed', 'wizard': 'passed', 'store': 'passed'},
+                         'assets': {'fixture': 'not a physical/native acceptance claim'},
+                         'runtime_files': {'fixture': 'shared integration closure'}}
+        evidence = put('artifacts/native/pre-image-qualification.json', json.dumps(qualification).encode())
+        manifest = put('artifacts/native/source-manifest.json', b'{"fixture":true}\n')
+        packages = []
+        for package in sorted(API['CUSTOM']):
+            package_path = put('artifacts/native/' + package + '_fixture_arm64.deb', package.encode())
+            packages.append(dict(Package=package, Version='fixture', **ref(package_path)))
+        apps = dict(schema=1, profile='tyrell-zero', complete=True, packages=packages,
+                    qualification=ref(evidence), evidence=[ref(manifest)])
+        native = dict(schema=1, profile='tyrell-zero', complete=True,
+                      source_qualification_sha256=checksum(evidence.read_bytes()),
+                      assets=qualification['assets'], runtime_files=qualification['runtime_files'])
+        context_api = runpy.run_path(str(ROOT / 'image/zero_inputs.py'))
+        values = dict(apt=apt, apps=apps, native_compat=native, source={'complete': False},
+                      build={'schema_version': 1})
+        subjects = {}
+        for role, name in context_api['LOCKS'].items():
+            path = put('artifacts/candidate/locks/' + name, json.dumps(values[role]).encode())
+            subjects[name] = dict(path=str(path.relative_to(root)), bytes=path.stat().st_size,
+                                  sha256=checksum(path.read_bytes()))
+            put('locks/' + name, b'canonical cohort intentionally unavailable to this fixture')
+        descriptor = put('artifacts/candidate/context.json', json.dumps({
+            'schema': 1, 'kind': 'tyrell-zero-candidate-input-context', 'profile': 'tyrell-zero',
+            'purpose': 'pre-image-native-cohort-qualification', 'inputs': subjects}).encode())
+        return descriptor, apps, evidence, manifest
+
+    def test_candidate_runtime_closure_uses_selected_locks_and_main_repository_evidence(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve()
+            descriptor, apps, _evidence, _manifest = self.candidate_closure(root)
+            result = API['validate_inputs'](root, candidate_context=descriptor)
+            self.assertEqual(result['apps'], apps)
+            self.assertEqual(set(result['locks_sha256']),
+                             {'tyrell-zero-apt.json', 'tyrell-zero-apps.json', 'tyrell-zero-native-compat.json'})
+            with self.assertRaises(ValueError):
+                API['validate_inputs'](root)
+            target = root / apps['packages'][0]['input_path']
+            target.write_bytes(b'changed actual package bytes')
+            with self.assertRaisesRegex(ValueError, 'Custom package bytes unavailable/changed'):
+                API['validate_inputs'](root, candidate_context=descriptor)
+
+    def test_candidate_nested_evidence_decoy_cannot_replace_missing_main_repository_file(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve()
+            descriptor, _apps, evidence, _manifest = self.candidate_closure(root)
+            decoy = descriptor.parent / evidence.relative_to(root)
+            decoy.parent.mkdir(parents=True)
+            decoy.write_bytes(evidence.read_bytes())
+            evidence.unlink()
+            with self.assertRaisesRegex(ValueError, 'qualification evidence unavailable/changed'):
+                API['validate_inputs'](root, candidate_context=descriptor)
+
+    def test_candidate_integration_source_evidence_mutation_is_rejected(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve()
+            descriptor, _apps, _evidence, manifest = self.candidate_closure(root)
+            manifest.write_bytes(b'changed integration source evidence')
+            with self.assertRaisesRegex(ValueError, 'qualification evidence unavailable/changed'):
+                API['validate_inputs'](root, candidate_context=descriptor)
+
     def test_three_stage_verification_does_not_mutate_five_stage_api(self):
         old = runpy.run_path(str(ROOT / 'image/apt-lock.py'))
         with tempfile.TemporaryDirectory() as name:
@@ -179,12 +254,8 @@ class ZeroLocks(unittest.TestCase):
             with self.subTest(verify_only=verify_only), tempfile.TemporaryDirectory() as name:
                 host = runpy.run_path(str(ROOT / 'builder/zero-lock.py'))
                 function = host['qualify_root']; namespace = function.__globals__
-                root = Path(name); namespace['ROOT'] = root
-                files = ['image/zero_activation.py', 'image/verify-zero.py', 'image/profiles/tyrell-zero.json',
-                         'image/contracts/tyrell-zero-hardware-nov19.json', 'image/contracts/tyrell-zero-power.json',
-                         'packages/tyrell-zero-session/src/state.py', 'packages/tyrell-zero-store/activate-image.py',
-                         'packages/tyrell-zero-store/guard.py', 'locks/tyrell-zero-apt.json',
-                         'locks/tyrell-zero-apps.json', 'locks/tyrell-zero-native-compat.json']
+                root = Path(name).resolve(); namespace['ROOT'] = root
+                files = host['qualification_files'](json.loads((ROOT / 'image/profiles/tyrell-zero.json').read_text()))
                 for item in files:
                     path = root / item; path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes((ROOT / item).read_bytes())
@@ -197,10 +268,21 @@ class ZeroLocks(unittest.TestCase):
                     path.parent.mkdir(parents=True, exist_ok=True); path.write_text('Suites: RELEASE\n')
                 metadata = root / 'metadata.json'; metadata.write_text(json.dumps(host['canonical_metadata']()))
                 calls = []
+                def guest(*args, **kwargs):
+                    calls.append(args)
+                    if args[:5] == ('sudo', '-n', 'python3', '-I', '-c') and args[5] == host['GUEST_QUALIFIER_INPUTS']:
+                        job, phase, raw = args[6:];selected = json.loads(raw)
+                        def sealed(item):return dict(sha256=item['sha256'], bytes=item['bytes'], uid=0, gid=0, mode=0o444, nlink=1)
+                        return SimpleNamespace(stdout=json.dumps(dict(schema=1, kind='zero-root-qualification-input-verification',
+                            guest_job=job, phase=phase, archive=sealed(selected['archive']),
+                            members={name:sealed(item) for name,item in selected['members'].items()},
+                            platform=dict(system='Linux', machine='aarch64'))))
+                    return SimpleNamespace(stdout='false')
                 api = dict(shared_lock=contextlib.nullcontext, instance_state=lambda: ('Running', 0),
                            up=lambda: None, assert_guest_idle=lambda: None,
-                           guest=lambda *args, **kwargs: calls.append(args), lima=lambda *args: None)
+                           guest=guest, lima=lambda *args: None)
                 namespace['export'] = lambda *args: None
+                namespace['export_activation_receipt'] = lambda *args: None
                 original_run_path = runpy.run_path
                 def load(path):
                     if str(path).endswith('scripts/builder'): return api

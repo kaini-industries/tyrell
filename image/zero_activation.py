@@ -23,6 +23,20 @@ UPDATER_STATUS = "/var/lib/applaunch-updater/status"
 APPS_UPDATER_STATUS = "/var/lib/applaunch-updater/apps-status"
 UPDATES_DESKTOP = "/usr/share/APPLaunch/applications/tyrell-zero-updates.desktop"
 UPDATES_TEXT = "/usr/share/tyrell-zero/updates.txt"
+SPLASH_CONTRACT = REPO / "image/contracts/tyrell-zero-splash.json"
+SPLASH_POLICY = "/usr/share/tyrell-zero/splash-handoff-policy.json"
+SPLASH_UNIT = "/etc/systemd/system/fb_load.service"
+SPLASH_HELPER = "/usr/sbin/fb_load"
+SPLASH_LINK = "/etc/systemd/system/sysinit.target.wants/fb_load.service"
+SPLASH_DROPIN = "[Service]\nExecStartPre=/usr/bin/systemctl --system --no-ask-password stop fb_load.service\n"
+SPLASH_CONSUMERS = ("tyrell-zero-wizard.service", "tyrell-zero-session.service")
+SPLASH_DROPINS = {"/etc/systemd/system/" + name + ".d/10-splash-handoff.conf": SPLASH_DROPIN
+                 for name in SPLASH_CONSUMERS}
+SYSTEMD_SEARCH = ("/etc/systemd/system.control", "/run/systemd/system.control", "/run/systemd/transient",
+                  "/run/systemd/generator.early", "/etc/systemd/system", "/etc/systemd/system.attached",
+                  "/run/systemd/system", "/run/systemd/system.attached", "/run/systemd/generator",
+                  "/usr/local/lib/systemd/system", "/usr/lib/systemd/system", "/lib/systemd/system",
+                  "/run/systemd/generator.late")
 SYSTEM_MASKS = ("greetd.service", "getty@tty1.service", "getty@tty7.service",
                 "LaunchWizard.service", "applaunch-updater.service", "applaunch-apps-updater.service", "userconfig.service")
 SERVICE_FILES = ("tyrell-zero.target", "tyrell-zero-boot-state.service",
@@ -426,6 +440,112 @@ def activation_links():
     return links
 
 
+def splash_policy():
+    """Read the reviewed source policy, never a CLI or environment override."""
+    policy, identity, raw = document(SPLASH_CONTRACT, raw=True)
+    if (set(policy) != {"schema", "id", "bsp_commit", "kernel_release", "files", "links", "consumer_dropins"}
+            or type(policy["schema"]) is not int or policy["schema"] != 1
+            or policy["id"] != "tyrell-zero-splash-handoff"
+            or policy["bsp_commit"] != "a3fd3e83c0247e16e194e7e40f7fc1f5be933dd4"
+            or policy["kernel_release"] != "6.18.39+rpt-rpi-v8"
+            or policy["consumer_dropins"] != SPLASH_DROPINS
+            or not isinstance(policy["files"], dict) or not isinstance(policy["links"], dict)
+            or set(policy["files"]) != {SPLASH_UNIT, SPLASH_HELPER}
+            or set(policy["links"]) != {SPLASH_LINK}):
+        raise ActivationError("unsupported splash handoff policy")
+    for name, row in policy["files"].items():
+        if (not isinstance(row, dict) or set(row) != {"type", "uid", "gid", "mode", "bytes", "sha256"}
+                or row["type"] != "file" or type(row["uid"]) is not int or row["uid"] != 0
+                or type(row["gid"]) is not int or row["gid"] != 0
+                or type(row["mode"]) is not int or row["mode"] != (0o755 if name == SPLASH_HELPER else 0o644)
+                or type(row["bytes"]) is not int or not 0 < row["bytes"] <= 1024 * 1024
+                or not isinstance(row["sha256"], str) or not DIGEST.fullmatch(row["sha256"])):
+            raise ActivationError("invalid splash file policy")
+    if json.dumps(policy["links"][SPLASH_LINK], sort_keys=True) != json.dumps(
+            {"type": "symlink", "uid": 0, "gid": 0, "mode": 0o777, "target": "../fb_load.service"}, sort_keys=True):
+        raise ActivationError("invalid splash enablement policy")
+    return policy, identity, raw
+
+
+def splash_exists(root, name):
+    try:
+        _, parent = root.resolve(str(PurePosixPath(name).parent))
+    except FileNotFoundError:
+        return False
+    return os.path.lexists(parent / PurePosixPath(name).name)
+
+
+def validate_splash(root, policy, *, activated, resuming=False):
+    """Bind the stopped service and close alternate systemd override routes."""
+    names = set(policy["files"]) | set(policy["links"])
+    if not activated and not resuming and splash_exists(root, SPLASH_POLICY):
+        raise ActivationError("unqualified installed splash policy already exists")
+    for name, expected in {**policy["files"], **policy["links"]}.items():
+        actual = root.snapshot(name)
+        if actual != {key: value for key, value in expected.items() if key != "bytes"}:
+            raise ActivationError("splash handoff identity differs: " + name)
+        if "bytes" in expected and root.at(name).stat().st_size != expected["bytes"]:
+            raise ActivationError("splash handoff file size differs: " + name)
+    with root.files.secure(SPLASH_HELPER).open("rb") as stream:
+        header = stream.read(20)
+    if header[:6] != b"\x7fELF\x02\x01" or header[18:20] != b"\xb7\x00":
+        raise ActivationError("splash helper is not the pinned ARM64 ELF")
+    units = (*SPLASH_CONSUMERS, "fb_load.service")
+    generic = ("service.d", "tyrell-.service.d", "tyrell-zero-.service.d")
+    for prefix in SYSTEMD_SEARCH:
+        for directory in generic:
+            if splash_exists(root, prefix + "/" + directory):
+                raise ActivationError("unqualified splash handoff override: " + prefix + "/" + directory)
+        for unit in units:
+            direct = prefix + "/" + unit
+            if (unit == "fb_load.service" and direct != SPLASH_UNIT
+                    or unit in SPLASH_CONSUMERS and prefix not in {"/usr/lib/systemd/system", "/lib/systemd/system"}):
+                if splash_exists(root, direct):
+                    raise ActivationError("unqualified splash handoff unit override: " + direct)
+            directory = direct + ".d"
+            selected = directory + "/10-splash-handoff.conf"
+            allowed = (activated or resuming) and selected in SPLASH_DROPINS
+            if not splash_exists(root, directory):
+                if activated and allowed:
+                    raise ActivationError("missing splash handoff drop-in: " + selected)
+                continue
+            info = root.snapshot(directory)
+            if not allowed or info["type"] != "directory":
+                raise ActivationError("unqualified splash handoff drop-in: " + directory)
+            children = {p.name for p in root.at(directory).iterdir()}
+            if children != {"10-splash-handoff.conf"} and not (resuming and not activated and not children):
+                raise ActivationError("unexpected splash handoff drop-in: " + directory)
+            if not children:
+                continue
+            info = root.snapshot(selected)
+            if (info != dict(type="file", mode=0o644, uid=root.owner, gid=root.at(selected).lstat().st_gid,
+                             sha256=sha(SPLASH_DROPIN.encode()))
+                    or root.at(selected).lstat().st_gid != policy["files"][SPLASH_UNIT]["gid"]):
+                raise ActivationError("splash handoff command differs: " + selected)
+            names.add(selected)
+    if activated or resuming and splash_exists(root, SPLASH_POLICY):
+        installed = json.dumps(policy, sort_keys=True, indent=2).encode() + b"\n"
+        if (root.files.read(SPLASH_POLICY) != installed
+                or root.snapshot(SPLASH_POLICY) != dict(type="file", mode=0o644, uid=root.owner,
+                    gid=policy["files"][SPLASH_UNIT]["gid"], sha256=sha(installed))):
+            raise ActivationError("installed splash policy differs")
+        names.add(SPLASH_POLICY)
+    return names
+
+
+def validate_splash_store(root, policy):
+    baseline, _ = document(root.files.secure(STORE.INVARIANTS))
+    files = baseline.get("files")
+    required = set(policy["files"]) | set(policy["links"]) | set(SPLASH_DROPINS) | {SPLASH_POLICY}
+    if not isinstance(files, dict) or not required.issubset(files):
+        raise ActivationError("splash handoff Store protection is incomplete")
+    for name in required:
+        actual = root.snapshot(name)
+        expected = {"symlink": actual["target"]} if actual["type"] == "symlink" else actual["sha256"]
+        if files[name] != expected:
+            raise ActivationError("splash handoff Store protection differs: " + name)
+
+
 def activate(value, qualification_path, native_compat_path, *, owner=0, execute=STORE.command):
     root = OfflineRoot(value, owner=owner)
     validate_fresh_boot(root)
@@ -434,6 +554,12 @@ def activate(value, qualification_path, native_compat_path, *, owner=0, execute=
     if compat.get("source_qualification_sha256") != source_sha:
         raise ActivationError("source qualification receipt identity differs")
     names = validate(root, compat, qualification, execute)
+    splash, splash_sha, _ = splash_policy()
+    existing_receipt = root.files.exists(RECEIPT)
+    source_progress = root.files.exists(SOURCE_RECEIPT)
+    if source_progress and root.files.digest(SOURCE_RECEIPT) != source_sha:
+        raise ActivationError("activation progress source qualification differs")
+    names |= validate_splash(root, splash, activated=existing_receipt, resuming=source_progress and not existing_receipt)
     metadata, _ = document(root.files.secure("/etc/tyrell-image.json"))
     if (metadata.get("profile_id") != "tyrell-zero" or metadata.get("stages") != ["stage0", "stage1", "stage2"]
             or not isinstance(metadata.get("locks_sha256"), dict)
@@ -449,7 +575,8 @@ def activate(value, qualification_path, native_compat_path, *, owner=0, execute=
                 or existing.get("locks_sha256") != metadata["locks_sha256"]
                 or existing.get("profile_sha256") != metadata["profile_sha256"]
                 or existing.get("stages") != ["stage0", "stage1", "stage2"]
-                or existing.get("power_preset") != "baseline"):
+                or existing.get("power_preset") != "baseline"
+                or existing.get("splash_handoff_policy_sha256") != splash_sha):
             raise ActivationError("an incompatible activation receipt already exists")
         entries = existing.get("files")
         mandatory = names | set(activation_links()) | {STORE.INVARIANTS, STATE.INTEGRATION, STATE.QUALIFICATION,
@@ -467,6 +594,7 @@ def activate(value, qualification_path, native_compat_path, *, owner=0, execute=
                 or root.files.digest(STATE.INTEGRATION) != existing.get("session_integration_sha256")
                 or root.files.digest(STATE.QUALIFICATION) != existing.get("session_qualification_sha256")):
             raise ActivationError("activation receipt binding differs")
+        validate_splash_store(root, splash)
         STATE.integration(root.files)
         return existing
     for name in (STATE.READY, STATE.ACCOUNT, STATE.CHECKPOINT, STATE.JOURNAL,
@@ -478,6 +606,10 @@ def activate(value, qualification_path, native_compat_path, *, owner=0, execute=
         "missing": ["Offline activation has not completed"]})
     # Bind the bytes as supplied, rather than a reformatted JSON identity.
     root.write(SOURCE_RECEIPT, qualification_bytes.decode("utf-8"))
+    root.write_json(SPLASH_POLICY, splash)
+    for name, content in SPLASH_DROPINS.items():
+        root.write(name, content)
+    validate_splash(root, splash, activated=True)
     links = activation_links()
     for name, target in links.items(): root.link(name, target)
     for prefix in ("/etc/systemd/system", "/etc/systemd/user"):
@@ -509,7 +641,7 @@ def activate(value, qualification_path, native_compat_path, *, owner=0, execute=
     recovery_groups(root)
     for name in (STATE.MARKERS[0], STATE.GUIDE): root.write(name, "")
     generated = set(links) | {"/etc/systemd/logind.conf.d/90-tyrell-zero.conf", UPDATE_POLICY,
-        UPDATER_STATUS, APPS_UPDATER_STATUS, UPDATES_TEXT, UPDATES_DESKTOP, SOURCE_RECEIPT}
+        UPDATER_STATUS, APPS_UPDATER_STATUS, UPDATES_TEXT, UPDATES_DESKTOP, SOURCE_RECEIPT, SPLASH_POLICY, *SPLASH_DROPINS}
     # Capture only stable base state. Account/group and setup records change
     # legitimately during first boot and must not make ordinary Store work fail.
     protected = set()
@@ -526,9 +658,10 @@ def activate(value, qualification_path, native_compat_path, *, owner=0, execute=
         resolved, target = root.resolve(name)
         if target.is_file(): protected.add(resolved)
     STORE.capture(root.root, sorted(protected), execute=execute)
+    validate_splash_store(root, splash)
     baseline_sha = root.files.digest(STORE.INVARIANTS)
     runtime = dict(compat["runtime_files"])
-    runtime.update({name: root.files.digest(name) for name in (STORE.INVARIANTS, SOURCE_RECEIPT, UPDATES_TEXT)})
+    runtime.update({name: root.files.digest(name) for name in (STORE.INVARIANTS, SOURCE_RECEIPT, UPDATES_TEXT, SPLASH_POLICY)})
     receipt = dict(qualification, runtime_files=runtime, source_qualification_sha256=source_sha,
                    native_compat_sha256=compat_sha, base_invariants_sha256=baseline_sha,
                    assembled_runtime_verified=True)
@@ -546,6 +679,7 @@ def activate(value, qualification_path, native_compat_path, *, owner=0, execute=
     final = dict(schema=1, profile_id="tyrell-zero", phase="assembled-root", complete=True,
                  physical_hardware_qualified=False, native_compat_sha256=compat_sha,
                  source_qualification_sha256=source_sha, base_invariants_sha256=baseline_sha,
+                 splash_handoff_policy_sha256=splash_sha,
                  locks_sha256=metadata["locks_sha256"], profile_sha256=metadata["profile_sha256"],
                  stages=["stage0", "stage1", "stage2"], power_preset="baseline",
                  session_integration_sha256=integration_sha,

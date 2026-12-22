@@ -41,6 +41,8 @@ def prepare(vendor, assets, metadata_path):
     apps=json.loads((ROOT/'locks/tyrell-zero-apps.json').read_text())
     apt=json.loads((ROOT/'locks/tyrell-zero-apt.json').read_text())
     profile=json.loads((ROOT/'image/profiles/tyrell-zero.json').read_text())
+    if 'bsp_variant' in metadata or 'bsp_variant' in profile:
+        raise ValueError('BSP variant preparation is blocked pending full pipeline qualification')
     subprocess.run([sys.executable,str(ROOT/'image/prepare-vendor.py'),str(vendor),str(assets),str(metadata_path),'--zero-profile'],check=True)
     configure_native_setup(vendor)
     # Reuse the reviewed vendor patching without exporting a desktop stage.

@@ -44,7 +44,8 @@ class WizardFixture(unittest.TestCase):
         self.addCleanup(pin.stop)
         self.files.write("/proc/sys/kernel/random/boot_id", BOOT + "\n")
         self.lookup = lambda _uid: types.SimpleNamespace(pw_name="native", pw_uid=1000,
-                                                        pw_gid=1000, pw_dir="/home/native")
+                                                        pw_gid=1000, pw_dir="/home/native",
+                                                        pw_shell="/bin/bash")
         self.reboots = []
         self.tx = completion.Completion(self.files, self.lookup, lambda: self.reboots.append(True))
         state.latch_boot(self.files, BOOT, self.lookup)
@@ -133,6 +134,40 @@ class WizardFixture(unittest.TestCase):
         with self.assertRaisesRegex(state.StateError, "wizard-provisioning-incomplete"):
             self.tx.complete("native")
         self.assertEqual(self.reboots, [])
+
+    def test_disabled_or_unexpected_owner_shell_cannot_complete_setup(self):
+        for shell in ["/usr/sbin/nologin", "/sbin/nologin", "/bin/false", "/bin/zsh", "", None]:
+            with self.subTest(shell=shell):
+                self.tx.lookup = lambda _uid: types.SimpleNamespace(
+                    pw_name="native", pw_uid=1000, pw_gid=1000,
+                    pw_dir="/home/native", pw_shell=shell)
+                self.tx.begin("native")
+                for n in range(1, 5):
+                    self.tx.advance("native", n)
+                with self.assertRaisesRegex(state.StateError, "account-shell-invalid"):
+                    self.tx.advance("native", 5)
+                with self.assertRaisesRegex(state.StateError, "account-shell-invalid"):
+                    self.tx.complete("native")
+                self.assertFalse(self.files.exists(state.ACCOUNT))
+                self.assertFalse(self.files.exists(state.READY))
+                self.assertEqual(self.reboots, [])
+
+    def test_imager_shortcut_and_ready_retry_require_owner_shell(self):
+        good_lookup = self.tx.lookup
+        self.tx.lookup = lambda _uid: types.SimpleNamespace(
+            pw_name="native", pw_uid=1000, pw_gid=1000,
+            pw_dir="/home/native", pw_shell="/usr/sbin/nologin")
+        with self.assertRaisesRegex(state.StateError, "account-shell-invalid"):
+            self.tx.complete("native")
+        self.assertFalse(self.files.exists(state.READY))
+        self.tx.lookup = good_lookup
+        self.normal()
+        self.tx.lookup = lambda _uid: types.SimpleNamespace(
+            pw_name="native", pw_uid=1000, pw_gid=1000,
+            pw_dir="/home/native", pw_shell="/usr/sbin/nologin")
+        with self.assertRaisesRegex(state.StateError, "account-shell-invalid"):
+            self.tx.restart("native")
+        self.assertEqual(self.reboots, [True])
 
     def test_failed_reboot_keeps_durable_ready_and_can_retry(self):
         def failed():
@@ -224,8 +259,11 @@ class SourcePatch(unittest.TestCase):
                                    text.index("int launch_wizard::WizardService::finish_configured_system()")]
         self.assertEqual(guide(before), guide(service))
         account = lambda text: text[text.index("uid_t configure_account("):text.index("std::string disable_piwiz(")] if "std::string disable_piwiz(" in text else text[text.index("uid_t configure_account("):text.index("// ---------------------------------------------------------------------------\n// System integration")]
-        # Account code and its independent journal remain byte-for-byte vendor code.
-        self.assertEqual(account(before).rstrip(), account(service).rstrip())
+        # The vendor migration stages/journal stay intact. Completion adds only
+        # the selected-owner shell check after the migration reports success.
+        self.assertEqual(account(before).rstrip(), account(service).replace(
+            'if (!error.empty() || !configure_owner_shell(new_user, error))',
+            'if (!error.empty())').rstrip())
 
     def test_unknown_and_partial_sources_are_rejected_without_changes(self):
         target = self.root / next(iter(patcher.EXPECTED))
@@ -235,6 +273,193 @@ class SourcePatch(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exact .111 source"):
             patcher.apply(self.root)
         self.assertEqual(other.read_bytes(), before)
+
+    def test_actual_account_provisioning_restores_only_selected_owner_shell(self):
+        patcher.apply(self.root)
+        service = (self.root / "projects/LaunchWizard/main/ui/wizard_service.cpp").read_text()
+        create = service[service.index("bool create_user("):service.index("bool file_has_identity(")]
+        configure = service[service.index("bool configure_owner_shell("):
+                            service.index("// ---------------------------------------------------------------------------\n// System integration")]
+        # Compile the patched production functions. NSS and the command runner
+        # are fixtures; no host user, password, group, file or service changes.
+        harness = r'''
+#include <cerrno>
+#include <cstring>
+#include <functional>
+#include <map>
+#include <pwd.h>
+#include <stdexcept>
+#include <string>
+#include <unistd.h>
+#include <vector>
+#define LAUNCH_WIZARD_DRY_RUN 0
+constexpr uid_t kDefaultUserUid = 1000;
+const char *kAccountJournalPath = "/unexecuted/account-journal";
+enum class AccountMigrationStage {
+    RenameLogin, MoveHome, RenameGroup, UpdateSubuid, UpdateSubgid,
+    UpdateSudoers, SetPassword, Complete
+};
+struct AccountMigrationRecord {
+    std::string source_user, target_user;
+    bool rename_group = false, update_subuid = false, update_subgid = false,
+         update_sudoers = false;
+};
+struct AccountMigrationOps {
+    std::function<bool(const AccountMigrationRecord &, std::string &)> save;
+    std::function<bool(std::string &)> clear;
+    std::function<bool(const AccountMigrationRecord &, AccountMigrationStage)> complete;
+    std::function<bool(const AccountMigrationRecord &, AccountMigrationStage, std::string &)> execute;
+};
+struct Owner { uid_t uid; std::string shell; };
+std::map<std::string, Owner> accounts;
+std::string first_user;
+std::vector<std::vector<std::string>> commands;
+bool fail_shell = false, omit_shell_change = false, fail_password = false,
+     fail_migration = false, wrong_uid_after_migration = false, remove_after_shell = false,
+     journal_exists = false;
+AccountMigrationRecord journal;
+int fixture_access(const char *, int) { return journal_exists ? 0 : -1; }
+#define access fixture_access
+passwd *fixture_getpwnam(const char *name) {
+    auto found = accounts.find(name);
+    if (found == accounts.end()) return nullptr;
+    static passwd entry {};
+    entry.pw_uid = found->second.uid;
+    entry.pw_shell = const_cast<char *>(found->second.shell.c_str());
+    return &entry;
+}
+#define getpwnam fixture_getpwnam
+bool user_exists(const std::string &name) { return accounts.count(name) != 0; }
+bool uid_exists(uid_t uid) {
+    for (const auto &item : accounts) if (item.second.uid == uid) return true;
+    return false;
+}
+std::vector<std::string> initial_user_groups() { return {}; }
+std::string join_groups(const std::vector<std::string> &) { return {}; }
+bool command_ok(const std::vector<std::string> &args, std::string &error) {
+    commands.push_back(args);
+    if (args[0] == "useradd") {
+        if (args != std::vector<std::string>{"useradd", "--create-home", "--user-group",
+                "--uid", "1000", "--shell", "/bin/bash", args.back()})
+            throw std::runtime_error("unexpected create-user arguments");
+        accounts[args.back()] = {1000, "/bin/bash"};
+        return true;
+    }
+    if (args.size() != 5 || args[0] != "usermod" || args[1] != "--shell" ||
+            args[2] != "/bin/bash" || args[3] != "--")
+        throw std::runtime_error("unexpected shell command arguments");
+    if (fail_shell) { error = "fixture shell failure"; return false; }
+    if (remove_after_shell) accounts.erase(args[4]);
+    else if (!omit_shell_change) accounts.at(args[4]).shell = "/bin/bash";
+    return true;
+}
+struct CommandResult { int code; std::string output; };
+CommandResult run_command(const std::vector<std::string> &args,
+                          const std::string *input = nullptr) {
+    if (args == std::vector<std::string>{"chpasswd"}) {
+        if (!input || *input != first_user + ":p'a$;ss\\word\n")
+            throw std::runtime_error("password was not passed only through stdin");
+        return {fail_password ? 1 : 0, {}};
+    }
+    return {0, {}};
+}
+bool parse_account_record(AccountMigrationRecord &record) { record = journal; return true; }
+std::string current_first_user() { return first_user; }
+std::string current_first_group() { return first_user; }
+bool file_has_identity(const char *, const std::string &, char = ':') { return false; }
+bool stop_user_sessions_for_rename(uid_t uid, std::string &) { return uid == 1000; }
+bool save_account_record(const AccountMigrationRecord &, std::string &) { return true; }
+bool clear_account_record(std::string &) { return true; }
+bool account_user_is(const std::string &) { return true; }
+bool account_home_is(const AccountMigrationRecord &) { return true; }
+bool account_group_is(const std::string &) { return true; }
+bool identity_migrated(const char *, const AccountMigrationRecord &, char = ':') { return true; }
+std::string run_account_migration(AccountMigrationRecord &record, const AccountMigrationOps &ops) {
+    if (fail_migration) return "fixture migration failure";
+    if (record.source_user != record.target_user && accounts.count(record.source_user)) {
+        accounts[record.target_user] = accounts.at(record.source_user);
+        accounts.erase(record.source_user);
+    }
+    first_user = record.target_user;
+    if (wrong_uid_after_migration) accounts.at(first_user).uid = 1001;
+    std::string error;
+    if (!ops.execute(record, AccountMigrationStage::SetPassword, error)) return error;
+    journal_exists = false;
+    return {};
+}
+'''
+        harness += create + configure + r'''
+void reset(const std::string &shell = "/usr/sbin/nologin") {
+    accounts = {{"pi", {1000, shell}}, {"other", {1001, "/bin/zsh"}}};
+    first_user = "pi"; commands.clear();
+    fail_shell = omit_shell_change = fail_password = fail_migration =
+        wrong_uid_after_migration = remove_after_shell = journal_exists = false;
+    journal = {};
+}
+uid_t configure(const std::string &name = "pi") {
+    std::string error;
+    const uid_t result = configure_account(name, "p'a$;ss\\word", error);
+    if ((result == 0) == error.empty()) throw std::runtime_error("result/error mismatch");
+    return result;
+}
+int main() {
+    reset();
+    if (configure() != 1000 || accounts.at("pi").shell != "/bin/bash" ||
+            accounts.at("other").shell != "/bin/zsh" || commands.size() != 1) return 1;
+    if (configure() != 1000 || commands.size() != 1) return 2;
+    reset();
+    if (configure("chosen") != 1000 || accounts.count("pi") ||
+            accounts.at("chosen").shell != "/bin/bash" || commands.back().back() != "chosen") return 3;
+    reset("/bin/zsh");
+    if (configure() != 1000 || accounts.at("pi").shell != "/bin/bash") return 4;
+    reset(); accounts.erase("pi"); first_user.clear();
+    if (configure("new_owner") != 1000 || accounts.at("new_owner").shell != "/bin/bash" ||
+            commands.size() != 1 || commands[0][0] != "useradd") return 5;
+    reset(); fail_shell = true;
+    if (configure() != 0 || accounts.at("pi").shell != "/usr/sbin/nologin") return 6;
+    reset(); omit_shell_change = true;
+    if (configure() != 0) return 7;
+    reset(); remove_after_shell = true;
+    if (configure() != 0) return 8;
+    reset(); wrong_uid_after_migration = true;
+    if (configure() != 0 || !commands.empty()) return 9;
+    reset(); fail_password = true;
+    if (configure() != 0 || !commands.empty()) return 10;
+    reset(); fail_migration = true;
+    if (configure() != 0 || !commands.empty()) return 11;
+    reset();
+    const std::string literal = "--reference=/tmp/do not execute;$(false)";
+    accounts[literal] = accounts.at("pi"); accounts.erase("pi");
+    std::string error;
+    if (!configure_owner_shell(literal, error) || commands.size() != 1 ||
+            commands[0] != std::vector<std::string>{"usermod", "--shell", "/bin/bash", "--", literal}) return 12;
+    commands.clear();
+    if (configure_owner_shell("other", error) || !commands.empty() ||
+            configure_owner_shell("missing", error) || !commands.empty()) return 13;
+    reset(); fail_shell = true;
+    if (configure("chosen") != 0 || accounts.count("pi") || journal_exists ||
+            accounts.at("chosen").shell != "/usr/sbin/nologin") return 14;
+    fail_shell = false;
+    if (configure("chosen") != 1000 || accounts.at("chosen").shell != "/bin/bash" ||
+            accounts.at("other").shell != "/bin/zsh" || commands.size() != 2) return 15;
+    reset(); omit_shell_change = true;
+    if (configure() != 0 || journal_exists) return 16;
+    omit_shell_change = false;
+    if (configure() != 1000 || accounts.at("pi").shell != "/bin/bash" ||
+            accounts.at("other").shell != "/bin/zsh" || commands.size() != 2) return 17;
+    reset();
+    accounts["chosen"] = accounts.at("pi"); accounts.erase("pi"); first_user = "chosen";
+    journal.source_user = "pi"; journal.target_user = "chosen"; journal_exists = true;
+    if (configure("chosen") != 1000 || journal_exists || accounts.count("pi") ||
+            accounts.at("chosen").shell != "/bin/bash" || commands.size() != 1) return 18;
+    return 0;
+}
+'''
+        source = self.root / "account.cpp"
+        source.write_text(harness)
+        binary = self.root / "account-test"
+        subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror", str(source), "-o", str(binary)], check=True)
+        subprocess.run([str(binary)], check=True, timeout=10)
 
     def test_expansion_keeps_native_readiness_and_reboot_as_single_owner(self):
         patcher.apply(self.root)

@@ -43,6 +43,7 @@ probes:
     script: |
       #!/bin/sh
       set -eu
+      export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       test "$(dpkg --print-architecture)" = arm64
       command -v cmake
       command -v ninja

@@ -2,9 +2,9 @@
   "schema_version": 1,
   "kind": "selected-native-source-and-runtime-lock",
   "complete": true,
-  "state": "nov19-native-source-and-offline-runtime-qualified",
+  "state": "native-source-and-offline-runtime-qualified",
   "plan_revision": 3,
-  "scope": "Selected November 19 native source, exact original vendor imports, actual offline ARM64 native integration and fresh detached runtime activation independently qualified. Pre-image scope only; no exported image, physical boot, hardware or battery acceptance.",
+  "scope": "Fresh native package/source and detached runtime qualification; no exported image or physical acceptance.",
   "launcher": {
     "repository": "https://github.com/CardputerZero/launcher.git",
     "commit": "fd71a2dc2e30737cadebd47fb0a2ba68406ecfb8",
@@ -232,14 +232,13 @@
   ],
   "wizard_patch_set": [
     {
-      "identity": "packages/tyrell-zero-session/wizard/patches/identity.json",
       "files": {
         "projects/LaunchWizard/main/src/main.cpp": {
           "after": "2cf69fd4205f05c6bf1de49c6dc5cd219fc8a43914ddde4f6c911f23369cb68a",
           "before": "45c6d164d02a8c00407e782071c9253a72d011f332f9499aa4bfe8fad1d95fff"
         },
         "projects/LaunchWizard/main/ui/wizard_service.cpp": {
-          "after": "45241ef6143e9eb3df125b0ed10853cc72599f3d11517a54b4bfbd72251d4e40",
+          "after": "ba2d4ea758bc2a4ccb8645b962b6f2b2b0fd369ae267d7ac2215ddd16d980c0b",
           "before": "6f33ac70069851617c5e48706ade6e55387e9682b9c06f601008e08096fd9b8c"
         },
         "projects/LaunchWizard/main/ui/wizard_service.h": {
@@ -247,13 +246,13 @@
           "before": "658a1c2df839171b6ea508e9f1689e39f0055c65ce67316acac754e0884c2ffd"
         }
       },
-      "patch_sha256": "ef29aa2efc83f273b01af3f2975a8c0a7eb07f846048487ccc51f7f54381ca45",
+      "patch_sha256": "7eed951df7fecbff331faaaed4e4971b064f3ee60768a5a5db2b321616d4a8ac",
       "revision": "fd71a2dc2e30737cadebd47fb0a2ba68406ecfb8",
       "schema": 1
     }
   ],
-  "wizard_assets_status": "Actual offline ARM64 Wizard build and integration passed; exact ELF/resource/helper identities are bound by native and detached-runtime receipts.",
-  "store_guard_status": "Actual selected vendor Store/diversion/lifecycle and guarded package integration passed in disposable roots. Unqualified vendor bulk updaters remain masked; physical UI acceptance is pending.",
+  "wizard_assets_status": "Fresh offline ARM64 native Wizard/package integration and detached runtime qualification passed.",
+  "store_guard_status": "Fresh native Store diversion/lifecycle and detached runtime qualification passed with unchanged Store bytes.",
   "device_access": false,
   "cache_handling": "Explicit immutable fetch into ignored build/zero-vendor/downloads; offline replay into a fresh ignored source tree. No vendor checkout/branch edits or hardware access.",
   "native_source_replay": {
@@ -364,6 +363,47 @@
       "native_qualification_sha256": "79f5a3025b6c09cbe6ccb6e79abee1ac219163d9cd44d4d8085642ad58032e16",
       "runtime_closure_sha256": "1cc316f5983be16db89adba9e7464c98fc819276beca2341d4a5ed10a2bd0bc9",
       "note": "Retained September-baseline qualification remains historical. It does not qualify refreshed November 19 inputs."
+    },
+    {
+      "kind": "preserved-before-native-cohort-refresh",
+      "state": "nov19-native-source-and-offline-runtime-qualified",
+      "qualified_date_local": "2026-11-24",
+      "qualified_date_utc": null,
+      "native_qualification": {
+        "input_path": "artifacts/tyrell-zero-native/20261125T053236770376Z-c7e13032/pre-image-qualification.json",
+        "sha256": "c938a5ab642aab3872dac550ac73b48e5382dd0523e3ac59c0e7da515b67c20e",
+        "bytes": 3209
+      },
+      "native_qualification_sha256": "c938a5ab642aab3872dac550ac73b48e5382dd0523e3ac59c0e7da515b67c20e",
+      "runtime_closure_sha256": "a5cbced79ace5b35cbf38f80e8700d028b47cc08fcd8a190d2e3da9123e69257",
+      "runtime_qualification": {
+        "date_local": "2026-11-24",
+        "scope": "offline-assembled-root",
+        "report": {
+          "input_path": "artifacts/tyrell-zero-root-qualification/20261125T054307916854Z-05519acf/image-verification.json",
+          "sha256": "6025d2804b9525640d2c40a76a1f0a5c515316c121de08c3674337f73f3c7bb2",
+          "bytes": 3696721
+        },
+        "metadata": {
+          "input_path": "artifacts/tyrell-zero-root-qualification/20261125T054307916854Z-05519acf/image-metadata.json",
+          "sha256": "2d72c03f944b5568b7299f72b1799294be3dbda49bbbe2abc4320228616e3ef7",
+          "bytes": 1389
+        },
+        "checks_passed": 24383,
+        "installed_system_packages": 948,
+        "installed_total_packages": 952,
+        "native_elf_roots": 182,
+        "protected_hardware_entries": 6950,
+        "image_file_built": false,
+        "physical_boot_qualified": false,
+        "hardware_qualified": false,
+        "battery_qualified": false,
+        "fresh_source_producer": {
+          "input_path": "/Volumes/garage/tyrell-build/zero-nov19/seed-assemblies/20261125T053610349077Z-88d80b2d/export/producer-report.json",
+          "sha256": "2a0ea8b57b42c146ea3a647a5185be9eebbeb74292b6617f394f98dda5d08eb1",
+          "bytes": 4425
+        }
+      }
     }
   ],
   "image_build_readiness": "Evaluated dynamically by image/profiles.py using the bound pipeline qualification; this source lock does not assert image export or physical acceptance.",
@@ -372,43 +412,36 @@
     "Verify native setup, expansion, graphical behavior, peripherals and Store/update-unit policy on an identified spare card.",
     "Complete candidate battery/power qualification before tuning or battery-life claims."
   ],
-  "qualified_date_local": "2026-11-24",
-  "native_qualification_sha256": "c938a5ab642aab3872dac550ac73b48e5382dd0523e3ac59c0e7da515b67c20e",
+  "native_qualification_sha256": "a076d87ea8ee96ecc040ba624b81dc5915c6d017165d1fc5f97ea6b92914311b",
   "native_qualification": {
-    "input_path": "artifacts/tyrell-zero-native/20261125T053236770376Z-c7e13032/pre-image-qualification.json",
-    "sha256": "c938a5ab642aab3872dac550ac73b48e5382dd0523e3ac59c0e7da515b67c20e",
+    "input_path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/pre-image-qualification.json",
+    "filename": "pre-image-qualification.json",
+    "sha256": "a076d87ea8ee96ecc040ba624b81dc5915c6d017165d1fc5f97ea6b92914311b",
     "bytes": 3209
   },
-  "runtime_closure_sha256": "a5cbced79ace5b35cbf38f80e8700d028b47cc08fcd8a190d2e3da9123e69257",
+  "runtime_closure_sha256": "d60150e38519a39695c8bff0a40118365010df31deac9e7b6f94ad8e882cf8db",
+  "full_image_built": false,
+  "hardware_qualified": false,
+  "battery_qualified": false,
+  "qualified_date_utc": "2026-12-01",
   "runtime_qualification": {
-    "date_local": "2026-11-24",
     "scope": "offline-assembled-root",
     "report": {
-      "input_path": "artifacts/tyrell-zero-root-qualification/20261125T054307916854Z-05519acf/image-verification.json",
-      "sha256": "6025d2804b9525640d2c40a76a1f0a5c515316c121de08c3674337f73f3c7bb2",
-      "bytes": 3696721
+      "input_path": "artifacts/tyrell-zero-root-qualification/20261201T055059102275Z-550812a3/image-verification.json",
+      "sha256": "88adaf2419f6c903d4f906cf5154acecef92c911d996671e392fce21991fbc8e",
+      "bytes": 3716211
     },
     "metadata": {
-      "input_path": "artifacts/tyrell-zero-root-qualification/20261125T054307916854Z-05519acf/image-metadata.json",
-      "sha256": "2d72c03f944b5568b7299f72b1799294be3dbda49bbbe2abc4320228616e3ef7",
-      "bytes": 1389
+      "input_path": "artifacts/tyrell-zero-root-qualification/20261201T055059102275Z-550812a3/image-metadata.json",
+      "sha256": "7a04a87271779494a37ce2384c6526fbb95f050ce85baa16b800ba225489530a",
+      "bytes": 1420
     },
-    "checks_passed": 24383,
-    "installed_system_packages": 948,
-    "installed_total_packages": 952,
-    "native_elf_roots": 182,
-    "protected_hardware_entries": 6950,
+    "checks_passed": 24520,
+    "fresh_source_stage_replay": false,
+    "source_stage_policy": "Fresh native artifacts installed into a copy of the retained frozen stage2 source; no new pi-gen stage run.",
     "image_file_built": false,
     "physical_boot_qualified": false,
     "hardware_qualified": false,
-    "battery_qualified": false,
-    "fresh_source_producer": {
-      "input_path": "/Volumes/garage/tyrell-build/zero-nov19/seed-assemblies/20261125T053610349077Z-88d80b2d/export/producer-report.json",
-      "sha256": "2a0ea8b57b42c146ea3a647a5185be9eebbeb74292b6617f394f98dda5d08eb1",
-      "bytes": 4425
-    }
-  },
-  "full_image_built": false,
-  "hardware_qualified": false,
-  "battery_qualified": false
+    "battery_qualified": false
+  }
 }

@@ -197,11 +197,12 @@ class RequiredCTestTests(unittest.TestCase):
 
 
 class CandidatePreflightTests(unittest.TestCase):
-    def fixture(self, root):
+    def fixture(self, root, profile=None):
         # Real bundle verifier, synthetic input bytes, no extracted execution.
         (root / "image").mkdir()
         (root / "image/zero_pipeline.py").write_bytes((CI.parents[1] / "image/zero_pipeline.py").read_bytes())
-        content = {"image/profiles/tyrell-zero.json": b"profile", "apt-repository/apt-lock.json": b"apt"}
+        content = {"image/profiles/tyrell-zero.json": json.dumps({} if profile is None else profile).encode(),
+                   "apt-repository/apt-lock.json": b"apt"}
         api = candidate.runpy.run_path(str(root / "image/zero_pipeline.py"))
         for name in api["LOCKS"]:
             content["locks/" + name] = b"apt" if name == "tyrell-zero-apt.json" else name.encode()
@@ -244,6 +245,14 @@ class CandidatePreflightTests(unittest.TestCase):
             (root / "image/profiles/tyrell-zero.json").write_bytes(b"different recipe")
             with patch.object(candidate.subprocess, "check_output", side_effect=["1" * 40 + "\n", b""]):
                 with self.assertRaisesRegex(ValueError, "differs from checkout"):
+                    candidate.verify(bundle, sha, "1" * 40, root)
+
+    def test_self_consistent_variant_capture_cannot_pass_baseline_preflight(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            bundle, sha = self.fixture(root, {"bsp_variant": None})
+            with patch.object(candidate.subprocess, "check_output", side_effect=["1" * 40 + "\n", b""]):
+                with self.assertRaisesRegex(ValueError, "variant profile cannot enter baseline"):
                     candidate.verify(bundle, sha, "1" * 40, root)
 
     def test_missing_bundle_cannot_pass_or_request_reconstruction(self):

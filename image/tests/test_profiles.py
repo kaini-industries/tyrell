@@ -261,7 +261,7 @@ class ProfileTests(unittest.TestCase):
         implementations = [
             'image/zero_pipeline.py', 'image/zero_resume.py', 'image/run-zero-job.py',
             'image/prepare-zero.py', 'image/prepare-vendor.py', 'image/apt-lock.py', 'builder/build-zero-image.sh', 'image/zero_activation.py',
-            'image/verify-zero.py', 'image/zero-lock.py', 'image/build-image.py', 'image/profiles.py',
+            'image/verify-zero.py', 'image/zero-lock.py', 'image/zero_inputs.py', 'image/build-image.py', 'image/profiles.py',
             'builder/zero-bsp-check.py', 'builder/zero-pipeline-smoke.py']
         for name in implementations:
             target = self.root / name;target.parent.mkdir(parents=True, exist_ok=True)
@@ -270,7 +270,7 @@ class ProfileTests(unittest.TestCase):
                   *(item['path'] for item in profile['vendor_inputs'].values()),
                   *(item['path'] for item in profile['contracts'].values())]
         files = {name: profiles.sha256(self.root / name) for name in [*implementations, *inputs]}
-        versions = {'tyrell-status': '0.1.0-1', 'tyrell-zero-session': '0.3.1-1',
+        versions = {'tyrell-status': '0.1.0-1', 'tyrell-zero-session': '0.3.2-1',
                     'tyrell-zero-power-policy': '0.1.1-1', 'tyrell-zero-store': '0.1.1-1'}
         artifact = self.root / 'artifacts/fixture';artifact.mkdir(parents=True, exist_ok=True)
         def put(name, value):
@@ -340,10 +340,27 @@ class ProfileTests(unittest.TestCase):
             ref['sha256'] = profiles.sha256(self.root / ref['path'])
             self.publish_pipeline_fixture(fixture)
 
-    def inspect_pipeline_fixture(self):
-        def validate(root): self.assertEqual(root, self.root)
+    def inspect_pipeline_fixture(self, candidate_context=None):
+        def validate(root, **kwargs):
+            self.assertEqual(root, self.root)
+            if kwargs:
+                self.assertTrue(kwargs['candidate_context'].candidate)
         with patch.object(profiles.runpy, 'run_path', return_value={'validate_inputs': validate}):
-            return profiles.inspect_profile(PROFILE, root=self.root)
+            return profiles.inspect_profile(PROFILE, root=self.root, candidate_context=candidate_context)
+
+    def candidate_pipeline_context(self):
+        directory = self.root / 'artifacts/candidate';directory.mkdir(parents=True)
+        refs = {}
+        for role in ('build', 'source', 'apt', 'apps', 'native_compat'):
+            original = self.root / profiles.LOCK_PATHS[role]
+            target = directory / original.name
+            target.write_bytes(original.read_bytes())
+            refs[original.name] = dict(path=str(target.relative_to(self.root)),
+                                       bytes=target.stat().st_size, sha256=profiles.sha256(target))
+        descriptor = directory / 'context.json'
+        descriptor.write_text(json.dumps({'schema': 1, 'kind': 'tyrell-zero-candidate-input-context',
+            'profile': 'tyrell-zero', 'purpose': 'pre-image-native-cohort-qualification', 'inputs': refs}))
+        return descriptor
 
     def assert_pipeline_blocked(self, text):
         report = self.inspect_pipeline_fixture()
@@ -360,6 +377,54 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(before, {str(p.relative_to(self.root)): p.read_bytes() for p in self.root.rglob('*') if p.is_file()})
         for key in ('runner_prepare', 'host_tests', 'runtime_verification', 'runner_failure_fixture', 'bsp_replay'):
             self.assertIn(fixture['proof'][key]['path'], report['input_sha256'])
+
+    def test_qualified_candidate_uses_selected_subjects_but_cannot_enable_image_build(self):
+        self.pipeline_fixture()
+        descriptor = self.candidate_pipeline_context()
+        self.write({'schema': 1, 'complete': False}, profiles.LOCK_PATHS['apps'])
+        self.assertFalse(self.inspect_pipeline_fixture()['build_ready'])
+        report = self.inspect_pipeline_fixture(descriptor)
+        self.assertTrue(report['candidate_ready'], report['blockers'])
+        self.assertFalse(report['build_ready'])
+        self.assertEqual([b['code'] for b in report['blockers']], ['candidate-inputs-unselected'])
+        self.assertIn(str(descriptor.relative_to(self.root)), report['input_sha256'])
+        self.assertEqual(set(report['candidate_locks']),
+                         {Path(profiles.LOCK_PATHS[r]).name for r in ('build', 'source', 'apt', 'apps', 'native_compat')})
+        with patch.object(profiles.runpy, 'run_path', return_value={'validate_inputs': lambda *_a, **_kw: None}):
+            with self.assertRaises(profiles.ProfileNotReady):
+                profiles.require_build_ready(PROFILE, root=self.root, candidate_context=descriptor)
+
+    def test_candidate_context_cannot_make_unqualified_pipeline_proof_ready(self):
+        fixture = self.pipeline_fixture()
+        self.change_pipeline_report(fixture, 'runtime_verification', lambda r: r.update(status='failed'))
+        descriptor = self.candidate_pipeline_context()
+        report = self.inspect_pipeline_fixture(descriptor)
+        self.assertFalse(report['candidate_ready'])
+        self.assertFalse(report['build_ready'])
+        self.assertIn('unqualified-build', {b['code'] for b in report['blockers']})
+
+    def test_optional_bsp_selection_requires_a_strict_bound_descriptor(self):
+        original = self.read()
+        for value in [None, True, {}, {'path': '../escape', 'sha256': '0' * 64}]:
+            with self.subTest(value=value):
+                profile = copy.deepcopy(original);profile['bsp_variant'] = value;self.write(profile)
+                self.invalid('BSP variant')
+
+    def test_even_fully_qualified_baseline_proof_cannot_enable_an_opted_in_variant(self):
+        profile = self.read()
+        name = 'image/bsp/variants/fixture.json'
+        target = self.root / name;target.parent.mkdir(parents=True);target.write_text('{}')
+        profile['bsp_variant'] = {'path': name, 'sha256': profiles.sha256(target)}
+        self.write(profile);self.pipeline_fixture()
+        # Descriptor validation has its own adversarial full-input fixtures.
+        # Here isolate the readiness boundary from that independent validator.
+        api = {'validate_inputs': lambda root: None, 'load_descriptor': lambda *_args: {},
+               'input_references': lambda _value, spec: [spec]}
+        with patch.object(profiles.runpy, 'run_path', return_value=api):
+            report = profiles.inspect_profile(PROFILE, root=self.root)
+        self.assertFalse(report['build_ready'])
+        self.assertEqual([row['code'] for row in report['blockers']], ['bsp-variant-unqualified'])
+        self.assertIn(name, report['input_sha256'])
 
     def test_changed_qualified_helper_bytes_disable_pipeline(self):
         for name in ('builder/zero-bsp-check.py', 'builder/zero-pipeline-smoke.py'):

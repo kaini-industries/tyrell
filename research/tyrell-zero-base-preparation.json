@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "kind": "tyrell-zero-base-preparation",
+  "recorded_date_local": "2026-11-30",
+  "timezone": "America/Chicago",
+  "timestamp_utc": "2026-12-01T00:21:39.324609+00:00",
+  "status": "passed-local-source-fixtures",
+  "scope": "OBS1 reference/boot observations and inactive BSP capture boundaries only",
+  "source_commit": "625aef4669e93c2fe8c9577551b7b0997c529c64",
+  "source_dirty": true,
+  "selected_sources_sha256": {
+    "scripts/observe/collect.py": "b80272da893df20f25fa9ecb73299b57967ff3fe9edfbf7e313fcf8a10c41757",
+    "scripts/observe/records.py": "2d8d75f0555241d1aab9ec98054ca48151b8cf0c761d6ef7a831d0d4163abb2a",
+    "scripts/observe/tests/test_boot_collect.py": "fbccf9892a40b960c9bbb6e4e5312735b020f9441249671c30a8d414925139af",
+    "scripts/observe/tests/test_records.py": "e7bbecfb481dc68c75f5ca531ba2225ad2f222cbe987755b4817def25d6acc07",
+    "image/bsp/variant.py": "66632423cfd4441d89492deba182559308e8d1b347341bfe1a939029d1026c59",
+    "image/profiles.py": "b3e3d86bfad1aaef75f02cc5388407f7df59b1a3432fedc8528f33fc3a983b9d",
+    "image/zero_pipeline.py": "5288f5c9e3b34f27736fc55256d352f9dcf251872bc100eb185840974edc88ee",
+    "image/prepare-zero.py": "44e8b5b4ffa47e5e503385c7eba60c3b376f10448dbc244ff10c2ac81e7b0258",
+    "image/verify-zero.py": "24fa056c4c89a2cee7256a896b63049523daea1b051f8c2ab4dcd5af84bc2062",
+    "builder/zero-bsp-check.py": "14d6aa68d81246ce810969dd96c79875593b8a5b1e57901f261026d7ac864495",
+    "image/tests/test_bsp_variant.py": "31da633522ece1f628080c77131ac763496ab8ffedc56a92b9e4a00bbcd60d80",
+    "image/tests/test_profiles.py": "97c665e74e4ed7c86f2c82c0c057c49093b6ac4bba338ef7bb151b575eaf1036",
+    "image/tests/test_zero_pipeline.py": "3b28259bf276b964454bdc1ae7ea4a881d75b982cd7a0230a5e8ea276aeff03b",
+    "image/tests/test_zero_verifier.py": "12e39e80e899ef4e371dff0d094df1f030d4e4ccbea4f9f3d5b4192e0c76dd92",
+    "builder/tests/test_zero_bsp_check.py": "d6aa5cbf8330b66c84230eb1de9ab74cbcb0abb9abc3a9d3c2c318265e53598b",
+    "scripts/ci/tests/test_runner.py": "4e4523d8eca570c97428715c3cc02719699353544786b946e2cdc9161aa82276"
+  },
+  "environment": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.15.0"
+  },
+  "checks": [
+    {
+      "name": "observations",
+      "tests": 65,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "passed": true,
+      "log": "artifacts/base-preparation-20261130-final/observations.txt",
+      "log_sha256": "a5b6eec7221bdb702970e283ba6569df1b0d7d9adb84fa816370e24d641f21b8"
+    },
+    {
+      "name": "image",
+      "tests": 322,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "passed": true,
+      "log": "artifacts/base-preparation-20261130-final/image.txt",
+      "log_sha256": "78f8aa1336d3ea0316c2d23072acc944d65bf33205beeb01b2566c58c412c378"
+    },
+    {
+      "name": "builder",
+      "tests": 64,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "passed": true,
+      "log": "artifacts/base-preparation-20261130-final/builder.txt",
+      "log_sha256": "2568601f0cfb754636b0fb8273f7eb8e99d9e91486aca7537b4e5dbff44c0ffe"
+    },
+    {
+      "name": "panel",
+      "tests": 34,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "passed": true,
+      "log": "artifacts/base-preparation-20261130-final/panel.txt",
+      "log_sha256": "bed21d0b99aa831d765ab264e4b8d5674189ac4c93c6ef4da77b800accb9d483"
+    },
+    {
+      "name": "ci",
+      "tests": 62,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "passed": true,
+      "log": "artifacts/base-preparation-20261130-final/ci.txt",
+      "log_sha256": "b6402a10d37023c18c274ea67a2ad288ec83c6d272da84f2ce5f86ebedc7c84c"
+    }
+  ],
+  "tests_total": 547,
+  "skipped_total": 0,
+  "retained_profile_and_locks_unchanged": true,
+  "retained_input_sha256": {
+    "image/profiles/tyrell-zero.json": "200a85b4846dfc808e26a1d523b1386e2a3bfe78cdd844da2b22401062a0a190",
+    "locks/tyrell-zero-native-compat.json": "a5cbced79ace5b35cbf38f80e8700d028b47cc08fcd8a190d2e3da9123e69257",
+    "locks/tyrell-zero-build-inputs.json": "e7fe80d669330774ab27e983939d475e8b27b7dc662df03c424e9542c694394b",
+    "locks/tyrell-zero-apt.json": "6bfb14d52111bf3cad02d9f932a84a6f8691cef06f8918234ed85776243ca3b4",
+    "locks/tyrell-zero-apps.json": "d160b3ef0f12ccdc112b4e59022e33507317c35cf1606b9e76864cdf2d2a920a",
+    "locks/tyrell-zero-session-source.json": "f2dfa6b919e011c7d330ad87b76d269ac927f637b007cae727a1153a454ab9c1"
+  },
+  "acceptance": {
+    "hardware_qualified": false,
+    "physical_boot_qualified": false,
+    "battery_qualified": false,
+    "new_image_built": false,
+    "bsp_variant_build_enabled": false,
+    "new_source_pipeline_qualification": "required; historical receipt bytes preserved"
+  },
+  "limitations": [
+    "Local fixture evidence does not qualify Linux ARM64 builds, BSP ABI/runtime binding, source replay or physical hardware.",
+    "No matched full-source control exists for the November image.",
+    "Card write, recovery and physical execution records remain private and separate from source qualification."
+  ]
+}

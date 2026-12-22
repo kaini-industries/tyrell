@@ -19,6 +19,7 @@
 #include <termios.h>
 #include <unistd.h>
 #include <vector>
+#include "terminal.hpp"
 
 namespace {
 constexpr int width = 320, height = 170;
@@ -79,28 +80,6 @@ std::vector<uint32_t> render(bool updates = false) {
     return pixels;
 }
 
-class Terminal {
-    bool have_term = false, have_kd = false;
-    termios previous{};
-    int previous_kd = KD_TEXT;
-public:
-    Terminal() {
-        if (!isatty(STDIN_FILENO)) return;
-        have_term = tcgetattr(STDIN_FILENO, &previous) == 0;
-        if (have_term) {
-            auto raw = previous;
-            cfmakeraw(&raw);
-            tcsetattr(STDIN_FILENO, TCSANOW, &raw);
-        }
-        have_kd = ioctl(STDIN_FILENO, KDGETMODE, &previous_kd) == 0;
-        if (have_kd) ioctl(STDIN_FILENO, KDSETMODE, KD_GRAPHICS);
-    }
-    ~Terminal() {
-        if (have_kd) ioctl(STDIN_FILENO, KDSETMODE, previous_kd);
-        if (have_term) tcsetattr(STDIN_FILENO, TCSANOW, &previous);
-    }
-};
-
 uint32_t channel(uint32_t rgb, int shift, const fb_bitfield &field) {
     if (!field.length) return 0;
     const auto component = (rgb >> shift) & 0xff;
@@ -157,7 +136,7 @@ int updates_wait() {
         }
         close(file);
     }
-    if (keyboard < 0 && !isatty(STDIN_FILENO)) {
+    if (keyboard < 0 && !tyrell::zero::foreground_terminal(STDIN_FILENO)) {
         std::cerr << "Updates help requires the native keyboard\n";
         return 78;
     }
@@ -182,6 +161,7 @@ int updates_wait() {
                           event.code == KEY_ESC || event.code == KEY_Q)) stopped = 1;
             }
         } else {
+            if (!tyrell::zero::foreground_terminal(STDIN_FILENO)) break;
             char value = 0;
             if (read(STDIN_FILENO, &value, 1) != 1) break;
             if (value == '\r' || value == '\n' || value == 27 || value == 'q' || value == 'Q') stopped = 1;
@@ -193,7 +173,7 @@ int updates_wait() {
 }
 
 int main(int argc, char **argv) {
-    if (argc == 2 && std::string(argv[1]) == "--version") { std::cout << "0.3.1\n"; return 0; }
+    if (argc == 2 && std::string(argv[1]) == "--version") { std::cout << "0.3.2\n"; return 0; }
     const bool updates = argc >= 2 && std::string(argv[1]) == "--updates";
     if (updates && argc == 3 && std::string(argv[2]) == "--text") {
         std::cout << "Tyrell Zero Updates\nUse a reviewed base image for OS/session updates.\n"
@@ -221,7 +201,7 @@ int main(int argc, char **argv) {
     sigaddset(&blocked, SIGTERM); sigaddset(&blocked, SIGINT); sigaddset(&blocked, SIGHUP);
     sigprocmask(SIG_BLOCK, &blocked, &previous);
     std::signal(SIGTERM, stop); std::signal(SIGINT, stop); std::signal(SIGHUP, stop);
-    Terminal terminal;
+    tyrell::zero::Terminal terminal;
     if (!framebuffer(pixels)) {
         std::cerr << "TYRELL ZERO RECOVERY: use configured SSH or a known reference card\n";
         if (updates) { sigprocmask(SIG_SETMASK, &previous, nullptr); return 78; }

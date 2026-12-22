@@ -1,6 +1,6 @@
 # Tyrell Zero native session
 
-Version **0.3.1** targets the November 19 official M5 baseline (APPLaunch 0.6.111).
+Version **0.3.2** targets the November 19 official M5 baseline (APPLaunch 0.6.111).
 It supplies root-owned boot/readiness state,
 a direct normal-user launcher supervisor in greetd's PAM session, a fixed native
 recovery display, native Wizard completion, and inactive systemd/profile configuration.
@@ -96,6 +96,12 @@ Escape or Q on the native keyboard returns to the launcher; confirmations do
 not repeat. This screen runs as the normal launcher user and invokes no package
 manager or update command.
 
+An external APPLaunch child has its own background process group. The help
+screen uses evdev without changing the launcher's controlling terminal; terminal
+mode changes and restoration require foreground ownership. A missing native
+keyboard permits stdin fallback only in a foreground terminal. This prevents
+job-control signals from stopping the child behind the launcher's loading screen.
+
 The incompatible vendor launcher updater is masked and its supported status is
 seeded as `failed:incompatible`. Ordinary APT metadata/security maintenance is
 preserved; the help screen does not claim a replacement automatic base updater.
@@ -151,7 +157,9 @@ the framebuffer and waits for signals, with a fixed text fallback if access is
 unavailable.
 
 ARM64 builder, unit and renderer tests are not ARM64 device qualification.
-The Updates screen has software-rendered layout/CLI checks; its physical LCD
+The Updates screen has software-rendered layout/CLI checks and a real PTY
+process-group regression for background, foreground and lost-foreground terminal
+ownership. Its physical LCD
 and keyboard exit still require spare-card acceptance. Real first boot, active
 seat/framebuffer/input, `_greetd` recovery permissions, HDMI VT leasing, audio,
 USB authorization still require the complete

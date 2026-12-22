@@ -18,7 +18,7 @@
     },
     "wizard": {
       "path": "/usr/libexec/tyrell-zero/LaunchWizard",
-      "sha256": "821034416993d5b7f594539a6b9e960cfd974006e3a9a2be98c19833cbe35d7d"
+      "sha256": "da000f2204d8d05454a23cff5a008e3f7d3ba566e4d0ea12ab7aa733a70faf5e"
     }
   },
   "complete": true,
@@ -1256,14 +1256,14 @@
     "/usr/libexec/tyrell-zero-session-recovery": {
       "gid": 0,
       "mode": 493,
-      "sha256": "81ce56867b64fed5f304f12622b412a97c41788a264388752e274da38b887000",
+      "sha256": "bfb7dbff1e0339edec12f327c2e41d713fd73a93aee9ecf939cc3114b5311cd3",
       "type": "file",
       "uid": 0
     },
     "/usr/libexec/tyrell-zero/LaunchWizard": {
       "gid": 0,
       "mode": 493,
-      "sha256": "821034416993d5b7f594539a6b9e960cfd974006e3a9a2be98c19833cbe35d7d",
+      "sha256": "da000f2204d8d05454a23cff5a008e3f7d3ba566e4d0ea12ab7aa733a70faf5e",
       "type": "file",
       "uid": 0
     },
@@ -1599,8 +1599,8 @@
     "/usr/lib/systemd/systemd-udevd": "9a9631782584d625f84ea09e42b8e945dd65c7df68f9ccb049481b79fa66c7af",
     "/usr/libexec/bluetooth/bluetoothd": "9c1d4fc44a31d800a3bd897e55e46f07a99e7b096e88f51e3e20fb58e3ee2178",
     "/usr/libexec/rtkit-daemon": "9f22b4b14239e821d65510c4890036ba4a47c36ced8f3233c21eeb5dcf9fc3b0",
-    "/usr/libexec/tyrell-zero-session-recovery": "81ce56867b64fed5f304f12622b412a97c41788a264388752e274da38b887000",
-    "/usr/libexec/tyrell-zero/LaunchWizard": "821034416993d5b7f594539a6b9e960cfd974006e3a9a2be98c19833cbe35d7d",
+    "/usr/libexec/tyrell-zero-session-recovery": "bfb7dbff1e0339edec12f327c2e41d713fd73a93aee9ecf939cc3114b5311cd3",
+    "/usr/libexec/tyrell-zero/LaunchWizard": "da000f2204d8d05454a23cff5a008e3f7d3ba566e4d0ea12ab7aa733a70faf5e",
     "/usr/libexec/udisks2/udisksd": "94fb3ab80e8a0ac38dd6cba6f86511042e87625436e67103ba9403425dc70852",
     "/usr/sbin/NetworkManager": "c6ff9e2b34e980d314136f91181f7325d060784286a0f9874776d85779eadbf9",
     "/usr/sbin/avahi-daemon": "7e2694c0458ae9f6bbd3f19954bcbaec0e2552e72c673f78dd9faa6807304e35",
@@ -5302,7 +5302,7 @@
     },
     "tyrell-zero-session": {
       "Architecture": "arm64",
-      "Version": "0.3.1-1"
+      "Version": "0.3.2-1"
     },
     "tyrell-zero-store": {
       "Architecture": "arm64",
@@ -60465,7 +60465,7 @@
     "tar": "1.35+dfsg-3.1",
     "tyrell-status": "0.1.0-1",
     "tyrell-zero-power-policy": "0.1.1-1",
-    "tyrell-zero-session": "0.3.1-1",
+    "tyrell-zero-session": "0.3.2-1",
     "tyrell-zero-store": "0.1.1-1",
     "tzdata": "2026f-0+deb13u1",
     "ucf": "3.0052",
@@ -60643,12 +60643,12 @@
     "retained_hardware_trees_unchanged": true
   },
   "runtime_files": {
-    "/usr/lib/tyrell-zero/session/state.py": "ffae9d637560abe29c9221aa11a1a6cc00287e468956f1404a1b980474419b8f",
+    "/usr/lib/tyrell-zero/session/state.py": "1304e65f06eebf0d8b8dd9e677dea4a0831c0ee8631ce2d2eae60ab5d1604ca4",
     "/usr/lib/tyrell-zero/session/supervisor.py": "653e51cc3a72a7db2fbadde21916e297ff9c365f2ebc48f4b49d6f97be1fd878",
-    "/usr/lib/tyrell-zero/session/wizard_complete.py": "5c3d9cf0401fadf6e4f7075c8afa38b09f7606d3dd1a31372c2d177930daa4a1",
+    "/usr/lib/tyrell-zero/session/wizard_complete.py": "c3a7a93096bf47d65033958efefbe0e600d38b18adb9316dd44fbe62642291b1",
     "/usr/lib/tyrell-zero/store/guard.py": "38be3a02e408288866bdb5ac1156fe902ae887658b12a5ae94e01282940d326d",
     "/usr/libexec/tyrell-zero-session": "5582208f3742ae0a5a800602472634f53fa8be4c6f9f738bc4221b025b21e188",
-    "/usr/libexec/tyrell-zero-session-recovery": "81ce56867b64fed5f304f12622b412a97c41788a264388752e274da38b887000",
+    "/usr/libexec/tyrell-zero-session-recovery": "bfb7dbff1e0339edec12f327c2e41d713fd73a93aee9ecf939cc3114b5311cd3",
     "/usr/libexec/tyrell-zero-session-state": "b7a6f2c532d8970a5613c337d2485e9143d47ba02ce8f3bd0faeebde392450d5",
     "/usr/libexec/tyrell-zero-wizard-complete": "43ac2afb578696fe48aa5217efe9fc1b93e33acfcf87d569a20d4dd9db7fc3bc",
     "/usr/share/APPLaunch/share/font/DejaVuSans.ttf": "3fdf69cabf06049ea70a00b5919340e2ce1e6d02b0cc3c4b44fb6801bd1e0d22",
@@ -60660,6 +60660,6 @@
   },
   "schema": 1,
   "scope": "isolated-retained-stage2-root-with-pinned-runtime-and-custom-packages",
-  "source_qualification_sha256": "c938a5ab642aab3872dac550ac73b48e5382dd0523e3ac59c0e7da515b67c20e",
-  "system_qualification_sha256": "df8de1e3fe20d27b93f00ee24ea5872e23a3c5dfee17d0010cfc4b6b2a58c1d5"
+  "source_qualification_sha256": "a076d87ea8ee96ecc040ba624b81dc5915c6d017165d1fc5f97ea6b92914311b",
+  "system_qualification_sha256": "327f156fdfc6d6532f49b752267066d523a260366384b7be4f07af3c0ebd9a7d"
 }
