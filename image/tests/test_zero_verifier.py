@@ -151,6 +151,22 @@ class Fixture:
         for name in ('tyrell-zero-boot-state.service', 'tyrell-zero-session.service',
                      'tyrell-zero-wizard.service', 'tyrell-zero.target'):
             self.put('/usr/lib/systemd/system/' + name, (REPOSITORY / 'packages/tyrell-zero-session/system' / name).read_bytes())
+        self.splash = copy.deepcopy(V.splash_policy()[0])
+        self.put(V.SPLASH_UNIT, '[Service]\nExecStart=/usr/sbin/fb_load --keep-open\n')
+        self.put(V.SPLASH_HELPER, elf(), 0o755)
+        self.link(V.SPLASH_LINK, '../fb_load.service')
+        for path, item in self.splash['files'].items():
+            file = self.root / path.lstrip('/');info = file.stat()
+            item.update(uid=os.getuid(), gid=info.st_gid, bytes=info.st_size, sha256=V.digest(file))
+        link_info = (self.root / V.SPLASH_LINK.lstrip('/')).lstat()
+        self.splash['links'][V.SPLASH_LINK].update(uid=os.getuid(), gid=link_info.st_gid,
+                                                mode=stat.S_IMODE(link_info.st_mode))
+        self.splash_bytes = (json.dumps(self.splash, sort_keys=True, indent=2) + '\n').encode()
+        self.splash_sha = sha(self.splash_bytes)
+        self.splash_files = set(self.splash['files']) | set(self.splash['links']) | set(V.SPLASH_DROPINS) | {V.SPLASH_POLICY}
+        self.put(V.SPLASH_POLICY, self.splash_bytes)
+        self.runtime[V.SPLASH_POLICY] = self.splash_sha
+        for path, content in V.SPLASH_DROPINS.items():self.put(path, content)
         self.put('/var/lib/dpkg/diversions', V.STORE + '\n' + V.ORIGINAL + '\ntyrell-zero-store\n')
         image = V.ImageRoot(self.root, os.getuid())
         self.compat = {'schema': 1, 'profile': V.PROFILE, 'complete': True, 'assets': self.assets,
@@ -257,7 +273,7 @@ class Fixture:
                      '/etc/systemd/system/default.target',
                      '/etc/systemd/system/multi-user.target.wants/tyrell-zero.target',
                      '/etc/systemd/logind.conf.d/90-tyrell-zero.conf', '/etc/pam.d/greetd',
-                     '/etc/tyrell-zero/power-policy.json', *V.MASKS, *V.RUNTIME}:
+                     '/etc/tyrell-zero/power-policy.json', *V.MASKS, *V.RUNTIME, *self.splash_files}:
             identity = image.identity(path)
             baseline_files[path] = ({'symlink': identity['target']} if identity['type'] == 'symlink'
                                     else identity['sha256'])
@@ -281,11 +297,12 @@ class Fixture:
         image = V.ImageRoot(self.root, os.getuid())
         names = {V.BASELINE, V.QUALIFICATION, V.INTEGRATION, V.UPDATE_POLICY, V.APPS_UPDATER_STATUS,
                  '/etc/tyrell-zero/power-policy.json',
-                 '/etc/pam.d/greetd', *V.MASKS}
+                 '/etc/pam.d/greetd', *V.MASKS, *self.splash_files}
         self.activation = {'schema': 1, 'profile_id': V.PROFILE, 'phase': 'assembled-root', 'complete': True,
             'physical_hardware_qualified': False, 'power_preset': 'baseline',
             'profile_sha256': self.metadata['profile_sha256'], 'locks_sha256': self.metadata['locks_sha256'],
             'source_qualification_sha256': self.compat['source_qualification_sha256'],
+            'splash_handoff_policy_sha256': self.splash_sha,
             'stages': V.STAGES, 'files': {name: image.identity(name) for name in names}}
         self.put(V.ACTIVATION, self.activation)
 
@@ -293,7 +310,8 @@ class Fixture:
         # Only vendor ELF bytes are synthetic here. No host fixture is promoted
         # to a hardware, ARM64 execution or genuine vendor-content qualification.
         with patch.object(V, 'MAIN_SHA', sha(elf())), patch.object(V, 'STORE_SHA', sha(elf())), \
-                patch.object(V, 'NOV19_FIRST_BOOT_FILES', self.first_boot_files):
+                patch.object(V, 'NOV19_FIRST_BOOT_FILES', self.first_boot_files), \
+                patch.object(V, 'splash_policy', return_value=(self.splash, self.splash_sha)):
             return V.verify_root(self.root, self.metadata, self.locks, owner=os.getuid())
 
 
@@ -312,6 +330,18 @@ class ZeroVerifierTests(unittest.TestCase):
         report = self.fixture.verify()
         self.assertEqual(report['status'], 'passed', report.get('error'))
         self.assertFalse(report['hardware_qualified']);self.assertFalse(report['battery_qualified'])
+
+    def test_rebound_variant_profile_cannot_inherit_baseline_verification(self):
+        f = self.fixture
+        f.profile['bsp_variant'] = {'path': 'image/bsp/variants/proposed.json', 'sha256': '0' * 64}
+        f.put_input('image/profiles/tyrell-zero.json', f.profile)
+        f.bind_locks()
+        self.fails('unqualified BSP variant requires independent variant verification')
+
+    def test_variant_metadata_marker_is_rejected_even_without_profile_selection(self):
+        f = self.fixture;f.metadata['bsp_variant'] = None
+        f.put('/etc/tyrell-image.json', f.metadata)
+        self.fails('unqualified BSP variant requires independent variant verification')
 
     def test_captured_fstrim_mask_does_not_follow_missing_device_endpoint(self):
         f = self.fixture
@@ -592,6 +622,48 @@ class ZeroVerifierTests(unittest.TestCase):
         self.fixture.put('/etc/systemd/system/tyrell-zero-session.service.d/override.conf',
                          '[Service]\nExecStartPost=/bin/sh\n')
         self.fails('no_native_unit_dropin')
+
+    def test_splash_helper_identity_cannot_be_rebound_by_receipt(self):
+        f = self.fixture
+        f.put(V.SPLASH_HELPER, b'changed helper', 0o755)
+        f.bind_receipts()
+        self.fails('splash_handoff_identity')
+
+    def test_splash_dropin_command_and_mode_are_independently_pinned(self):
+        f = self.fixture;path = next(iter(V.SPLASH_DROPINS))
+        f.put(path, '[Service]\nExecStartPre=/bin/true\n');f.bind_receipts()
+        self.fails('splash_handoff_dropin')
+        f.put(path, V.SPLASH_DROPIN, 0o600);f.bind_receipts()
+        self.fails('splash_handoff_dropin')
+
+    def test_splash_policy_store_and_activation_closures_are_mandatory(self):
+        f = self.fixture
+        baseline = V.load_json(f.root / V.BASELINE.lstrip('/'))
+        baseline['files'].pop(V.SPLASH_HELPER);f.put(V.BASELINE, baseline)
+        self.fails('splash_handoff_store_protection')
+        f.bind_receipts()
+        f.activation['files'].pop(V.SPLASH_HELPER);f.put(V.ACTIVATION, f.activation)
+        self.fails('activation_splash_file_closure')
+
+    def test_splash_generic_override_and_changed_enablement_are_rejected(self):
+        f = self.fixture
+        path = f.put('/usr/local/lib/systemd/system/tyrell-zero-.service.d/override.conf',
+                     '[Service]\nExecStartPre=/bin/true\n')
+        self.fails('no_splash_generic_dropin')
+        path.unlink();path.parent.rmdir()
+        link = f.root / V.SPLASH_LINK.lstrip('/');link.unlink();link.symlink_to('/dev/null')
+        f.bind_receipts()
+        self.fails('splash_handoff_identity')
+
+    def test_splash_installed_policy_and_source_contract_are_not_runtime_overrides(self):
+        f = self.fixture
+        f.put(V.SPLASH_POLICY, f.splash_bytes, 0o600);f.bind_receipts()
+        self.fails('splash_handoff_installed_policy')
+        original = json.loads(V.SPLASH_CONTRACT.read_text())
+        original['links'][V.SPLASH_LINK]['gid'] = False
+        path = f.base / 'unqualified-policy.json';path.write_text(json.dumps(original))
+        with patch.object(V, 'SPLASH_CONTRACT', path):
+            with self.assertRaises(V.VerificationError):V.splash_policy()
 
     def test_legacy_userconfig_cannot_compete_with_native_setup(self):
         f = self.fixture

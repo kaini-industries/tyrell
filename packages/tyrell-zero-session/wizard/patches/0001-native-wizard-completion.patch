@@ -147,7 +147,45 @@
  }
 
  bool command_ok(const std::vector<std::string> &args, std::string &error)
-@@ -730,95 +636,6 @@
+@@ -612,6 +518,30 @@
+     return true;
+ }
+
++// pi-gen creates the factory owner with --disabled-login, which leaves its
++// shell as nologin. Both a reused owner and a renamed owner need the same
++// interactive shell as create_user(); password provisioning alone does not
++// restore it. Only the selected UID 1000 account may be changed.
++bool configure_owner_shell(const std::string &user, std::string &error)
++{
++    const passwd *entry = getpwnam(user.c_str());
++    if (!entry || entry->pw_uid != kDefaultUserUid) {
++        error = "Owner account is not UID 1000";
++        return false;
++    }
++    if (entry->pw_shell && strcmp(entry->pw_shell, "/bin/bash") == 0)
++        return true;
++    if (!command_ok({"usermod", "--shell", "/bin/bash", "--", user}, error))
++        return false;
++    entry = getpwnam(user.c_str());
++    if (!entry || entry->pw_uid != kDefaultUserUid || !entry->pw_shell ||
++        strcmp(entry->pw_shell, "/bin/bash") != 0) {
++        error = "Owner account shell was not configured";
++        return false;
++    }
++    return true;
++}
++
+ // Provision the owner account. pi-gen always pre-creates the UID 1000 user
+ // (default "pi", --disabled-login). Mirroring the official userconf tool we
+ // rename that existing user to the chosen name and set its password instead of
+@@ -725,5 +655,5 @@
+     };
+     error = run_account_migration(record, ops);
+-    if (!error.empty())
++    if (!error.empty() || !configure_owner_shell(new_user, error))
+         return 0;
+     return kDefaultUserUid;
+@@ -730,95 +660,6 @@
  #endif
  }
 
@@ -243,7 +281,7 @@
  // ---------------------------------------------------------------------------
  // System integration -- OOBE steps (timezone / hostname / wifi / ssh).
  // ---------------------------------------------------------------------------
-@@ -996,84 +813,6 @@
+@@ -996,84 +837,6 @@
          break;
      }
      return run_root_expansion();
@@ -328,7 +366,7 @@
  }
 
  std::string WizardService::connect_wifi(const std::string &ssid, const std::string &password,
-@@ -1232,6 +971,11 @@
+@@ -1232,6 +995,11 @@
              return std::string{};
          }};
      };
@@ -340,7 +378,7 @@
      std::vector<ApplyStep> steps = {
          {"Setting timezone...", [timezone, timezone_mode] {
              const std::string error = apply_timezone(timezone, timezone_mode, run_command);
-@@ -1259,48 +1003,33 @@
+@@ -1259,48 +1027,33 @@
              std::string error;
              return configure_account(username, password, error) == 0 ? error : std::string{};
          }},
@@ -412,7 +450,7 @@
  }
 
  std::string WizardService::reboot()
-@@ -1308,9 +1037,7 @@
+@@ -1308,9 +1061,7 @@
  #if !LAUNCH_WIZARD_DRY_RUN
      if (geteuid() != 0) return "LaunchWizard must run as root";
  #endif
@@ -423,7 +461,7 @@
  }
 
  }  // namespace launch_wizard
-@@ -1332,14 +1059,18 @@
+@@ -1332,14 +1083,18 @@
      // "pi", with no password or the baked "raspberry" default. A renamed user
      // or a user-chosen password means Raspberry Pi Imager provisioned the
      // device, so first boot skips straight to the launcher
@@ -446,7 +484,7 @@
      return should_run_wizard(state);
  #endif
  }
-@@ -1479,37 +1210,27 @@
+@@ -1479,37 +1234,27 @@
      }
  #endif
 

@@ -43,6 +43,8 @@ def main(argv=None):
             raise ValueError('Root-staged archive changed')
         metadata=tools['verify_bundle'](root/'image-input.tar')
         if metadata['job_id']!=args.job:raise ValueError('Captured job differs')
+        if metadata.get('pre_image_candidate') is True:
+            raise ValueError('Pre-image candidate inputs cannot execute an image build')
         # Recheck extracted recipe, locks and package bytes before executing it.
         for name,item in metadata['files'].items():
             path=root/'input'/name

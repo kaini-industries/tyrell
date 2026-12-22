@@ -25,17 +25,17 @@
       "source_manifest_sha256": "9e840529e2314319a3565fdad32e3fddb4fcd0cdb0877754fa7520b571a26122"
     },
     {
-      "input_path": "artifacts/tyrell-zero-native/20261125T053236770376Z-c7e13032/tyrell-zero-session_0.3.1-1_arm64.deb",
-      "filename": "tyrell-zero-session_0.3.1-1_arm64.deb",
-      "sha256": "ddcd27a75709f7a28501782d2bdcbf568521b442efd80ce996c23e22c764ab86",
-      "bytes": 1185776,
+      "input_path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/tyrell-zero-session_0.3.2-1_arm64.deb",
+      "filename": "tyrell-zero-session_0.3.2-1_arm64.deb",
+      "sha256": "34cbdc50b7ff00311260d497b1dc4f67ab688d799499c0b71a2830bf4f4e4d2e",
+      "bytes": 1186664,
       "Package": "tyrell-zero-session",
-      "Version": "0.3.1-1",
+      "Version": "0.3.2-1",
       "Architecture": "arm64",
-      "source_manifest_sha256": "14a09c7174ba559ef15184305bbe46f46b49eced517426d333aedf814c29ffe3"
+      "source_manifest_sha256": "d0377798e2385569777e84b79d692daabffde9f233df95614c3e34e968d915c4"
     },
     {
-      "input_path": "artifacts/tyrell-zero-native/20261125T053236770376Z-c7e13032/tyrell-zero-store_0.1.1-1_arm64.deb",
+      "input_path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/tyrell-zero-store_0.1.1-1_arm64.deb",
       "filename": "tyrell-zero-store_0.1.1-1_arm64.deb",
       "sha256": "597f0bcf1309c652f81f79dfdf1009d62678909c50939b0ccea9f4b8f4cf8aaa",
       "bytes": 24646,
@@ -46,134 +46,134 @@
     }
   ],
   "qualification": {
-    "input_path": "artifacts/tyrell-zero-native/20261125T053236770376Z-c7e13032/pre-image-qualification.json",
+    "input_path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/pre-image-qualification.json",
     "filename": "pre-image-qualification.json",
-    "sha256": "c938a5ab642aab3872dac550ac73b48e5382dd0523e3ac59c0e7da515b67c20e",
+    "sha256": "a076d87ea8ee96ecc040ba624b81dc5915c6d017165d1fc5f97ea6b92914311b",
     "bytes": 3209
   },
   "evidence": [
     {
-      "input_path": "artifacts/tyrell-zero-native/20261125T053236770376Z-c7e13032/source-manifest.json",
+      "input_path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/source-manifest.json",
       "filename": "source-manifest.json",
-      "sha256": "65083cfb2baf44ad1b3715f68bcc97b84db992b4da2bf7381ab10719c8cd82e0",
-      "bytes": 7036
+      "sha256": "421d7e8b985fc490f12c1761a075cf459c7c749a948a18239f13f5a1d2b9603e",
+      "bytes": 7297
     },
     {
-      "input_path": "artifacts/tyrell-zero-native/20261125T053236770376Z-c7e13032/session-build-manifest.json",
+      "input_path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/session-build-manifest.json",
       "filename": "session-build-manifest.json",
-      "sha256": "14a09c7174ba559ef15184305bbe46f46b49eced517426d333aedf814c29ffe3",
-      "bytes": 3611
+      "sha256": "d0377798e2385569777e84b79d692daabffde9f233df95614c3e34e968d915c4",
+      "bytes": 3814
     },
     {
-      "input_path": "artifacts/tyrell-zero-native/20261125T053236770376Z-c7e13032/store-build-manifest.json",
+      "input_path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-build-manifest.json",
       "filename": "store-build-manifest.json",
       "sha256": "5cbf936af97d5e65fe0e36e30cb1750f9384c20b6439e5caa5589a8cd37940c4",
       "bytes": 1629
     },
     {
-      "input_path": "artifacts/tyrell-zero-native/20261125T053236770376Z-c7e13032/store-lifecycle.json",
+      "input_path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-lifecycle.json",
       "filename": "store-lifecycle.json",
       "sha256": "d1fa7d6eb4ae2bc33d2a135f2af226394e515c1fd42c8e1dbc57e5393d61461f",
       "bytes": 1798
     },
     {
-      "input_path": "artifacts/tyrell-zero-native/20261125T053236770376Z-c7e13032/session-tests.txt",
+      "input_path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/session-tests.txt",
       "filename": "session-tests.txt",
-      "sha256": "83ab3bd68d886ae3022e1dff215f1b0398ff14630cc7f2b9c655d8b139f0e3db",
-      "bytes": 919
+      "sha256": "fd0b55cc53405ed449070c4677054c9fda2e22404718ab884f4e265a2b4e72bb",
+      "bytes": 1022
     },
     {
-      "input_path": "artifacts/tyrell-zero-native/20261125T053236770376Z-c7e13032/store-tests.txt",
+      "input_path": "artifacts/tyrell-zero-native/20261201T034552021396Z-c9936b21/store-tests.txt",
       "filename": "store-tests.txt",
-      "sha256": "ff9ce47f1b9dd469c386906c4b729f61738aedeedf3815e745e37eec40068a08",
+      "sha256": "b0a2576b4ca4b13b1476ad4716340af9622a3dc352a52f6614fcc68042e7ba1c",
       "bytes": 502
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/native-build-manifest.json",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/native-build-manifest.json",
       "filename": "native-build-manifest.json",
-      "sha256": "79319f8802e9e46eb4cb9ff292cfebd8bb193a3e23035a450847eadc8f628559",
+      "sha256": "e7b0bca5d8b6064ea84daee4d6b57f6eaff3995ee7dfd8b85c83bbb4127a37c2",
       "bytes": 788
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/power-policy-build-manifest.json",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/power-policy-build-manifest.json",
       "filename": "power-policy-build-manifest.json",
       "sha256": "9e840529e2314319a3565fdad32e3fddb4fcd0cdb0877754fa7520b571a26122",
       "bytes": 1519
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/status-provenance.json",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/status-provenance.json",
       "filename": "status-provenance.json",
       "sha256": "859c1f0411879711e826671244d0c2c5d282d03aa446518423df413436b95eb9",
       "bytes": 914
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/system-qualification.json",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/system-qualification.json",
       "filename": "system-qualification.json",
-      "sha256": "df8de1e3fe20d27b93f00ee24ea5872e23a3c5dfee17d0010cfc4b6b2a58c1d5",
+      "sha256": "327f156fdfc6d6532f49b752267066d523a260366384b7be4f07af3c0ebd9a7d",
       "bytes": 3984
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/greetd-authentication.json",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/greetd-authentication.json",
       "filename": "greetd-authentication.json",
       "sha256": "e35b68717c2886146ad0ef961b5918192bb651eb2567aaca9b983cc1b7f76e1e",
       "bytes": 1704
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/native-ldd.txt",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/native-ldd.txt",
       "filename": "native-ldd.txt",
-      "sha256": "1056894b7c078b9a639f6787e8a85bd9ddd2368f8113cd89c54b2a49e2a8995f",
+      "sha256": "4005a5ce30f4fed5d88efc57db0a715652cad11434a2a0a1dc04840e5a7d7fd2",
       "bytes": 63072
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/custom-install.txt",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/custom-install.txt",
       "filename": "custom-install.txt",
-      "sha256": "1b6764178a761cc0781db501864d6210bc178918d030aa0c490b399a5ebb4b21",
+      "sha256": "db25fa186884493acbe6b5239a18d5dc6baa1b0d66d0577d38a2142bb6d98f4f",
       "bytes": 1077
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/custom-apt-check.txt",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/custom-apt-check.txt",
       "filename": "custom-apt-check.txt",
       "sha256": "75fd9149bd0dcc5ebffa2a404f88547567f01a0ec38734642e63bf99a33626bc",
       "bytes": 161
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/installed-system.json",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/installed-system.json",
       "filename": "installed-system.json",
       "sha256": "1c6b15ff6cf8f4ca2d234905ce5ac4fe7cf59b215c5f72fc1c39f0bb39d2626c",
       "bytes": 57481
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/installed-with-apps.json",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/installed-with-apps.json",
       "filename": "installed-with-apps.json",
-      "sha256": "e9c98b6cfecd86c7de1eed50d5d831210040fec44f059e04261e079054029519",
+      "sha256": "0c6426ace3252d75a23bdd8ccc5480ecd188bf39e06e5adedafa474ddd3bf5d3",
       "bytes": 57730
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/authentication/InRelease",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/InRelease",
       "filename": "InRelease",
       "sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
       "bytes": 140420
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/authentication/Packages.gz",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/Packages.gz",
       "filename": "Packages.gz",
       "sha256": "dd3ed05e971bdc544b7d04b810cd07dd82dd244fba6442b8ea045b2e4a1bd39f",
       "bytes": 12800988
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/authentication/Release",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/Release",
       "filename": "Release",
       "sha256": "85db0e6a65df5e63f8fc362ea469eac0f123df5b639a7eefdd08435cac082e83",
       "bytes": 138610
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/authentication/debian-archive-keyring.pgp",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/debian-archive-keyring.pgp",
       "filename": "debian-archive-keyring.pgp",
       "sha256": "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017",
       "bytes": 55918
     },
     {
-      "input_path": "artifacts/tyrell-zero-locks/20261125T054039514218Z-190e622f/authentication/greetd-control.json",
+      "input_path": "artifacts/tyrell-zero-locks/20261201T054902044816Z-929199a2/authentication/greetd-control.json",
       "filename": "greetd-control.json",
       "sha256": "892acf0e316f1a05fc1800b900d99b3f250bee1d131ddc498a95eab33ddec342",
       "bytes": 853

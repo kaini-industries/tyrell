@@ -104,19 +104,27 @@ def api():
     return runpy.run_path(str(ROOT / 'scripts/builder'))
 
 
-def prepare_inputs(target, directory, profile_path, repository, *, qualification=False):
+def prepare_inputs(target, directory, profile_path, repository, *, qualification=False, candidate_context=None):
     profiles = runpy.run_path(str(ROOT / 'image/profiles.py'))
-    report = profiles['inspect_profile'](profile_path)
+    if candidate_context is not None and not qualification:
+        raise ValueError('Candidate inputs may only be captured for pre-image qualification')
+    context_args = {'candidate_context': candidate_context} if candidate_context is not None else {}
+    report = profiles['inspect_profile'](profile_path, **context_args)
     if not qualification and not report['build_ready']:
         raise profiles['ProfileNotReady'](report)
     profile = profiles['load_profile'](profile_path)
+    if 'bsp_variant' in profile:
+        # --prepare-only permits baseline qualification captures. It must not
+        # bypass the deliberately inactive BSP variant boundary.
+        raise ValueError('BSP variant image capture is blocked pending full pipeline qualification')
+    subjects = profiles['input_context'](ROOT, candidate_context)
     repository = Path(repository).resolve()
     locks_api = runpy.run_path(str(ROOT / 'image/zero-lock.py'))
-    locks_api['validate_inputs'](ROOT)
+    locks_api['validate_inputs'](ROOT, **context_args)
     apt = locks_api['verify_repository'](repository)
-    if digest(repository / 'apt-lock.json') != digest(ROOT / 'locks/tyrell-zero-apt.json'):
+    if digest(repository / 'apt-lock.json') != subjects.sha256('apt'):
         raise ValueError('Zero repository differs from its checked-in lock')
-    apps = read_json((ROOT / 'locks/tyrell-zero-apps.json').read_text())
+    apps = subjects.read_json('apps')
     source_profile = profiles['repository_path'](ROOT, profile_path)
     files = {}
 
@@ -130,14 +138,23 @@ def prepare_inputs(target, directory, profile_path, repository, *, qualification
     for path in sorted((ROOT / 'image').rglob('*')):
         if '__pycache__' in path.parts or path.suffix in {'.pyc', '.pyo'}: continue
         if path.is_symlink(): raise ValueError('Symlinked image recipe input')
+        if path.relative_to(ROOT).parts[:3] in {('image', 'bsp', 'variants'), ('image', 'bsp', 'patches')}:
+            # Inactive descriptor/material/patch bytes belong to their explicit
+            # offline capture, never an unselected baseline image capture.
+            continue
         if path.is_file():
             if path.suffix not in {'.py','.json','.md','.sh','.conf'}:
                 raise ValueError('Unexpected image recipe file: '+str(path))
             add(str(path.relative_to(ROOT)), path)
     # Normalize a selected profile to the canonical captured name.
     files['image/profiles/tyrell-zero.json'] = regular(source_profile)
-    for name in LOCKS: add('locks/' + name, ROOT / 'locks' / name)
-    build=read_json((ROOT/'locks/tyrell-zero-build-inputs.json').read_text())
+    subject_names = {path.name: role for role in ('build', 'source', 'apt', 'apps', 'native_compat')
+                     for path in [subjects.path(role)]}
+    for name in LOCKS:
+        add('locks/' + name, subjects.path(subject_names[name]) if name in subject_names else ROOT / 'locks' / name)
+    if subjects.candidate:
+        add('candidate-input-context.json', subjects.descriptor_path)
+    build=subjects.read_json('build')
     proof_reference=build.get('pipeline_qualification')
     if proof_reference:
         proof_path=regular(ROOT/relative(proof_reference['path']))
@@ -189,6 +206,8 @@ def prepare_inputs(target, directory, profile_path, repository, *, qualification
     for path in sorted(repository.rglob('*')):
         if path.is_symlink(): raise ValueError('Symlinked Zero APT input')
         if path.is_file(): add('apt-repository/' + str(path.relative_to(repository)), path)
+    if subjects.candidate:
+        subjects.verify()
     identities = {name: {'sha256': digest(path), 'bytes': path.stat().st_size,
                          'mode': 0o755 if path.stat().st_mode & 0o111 else 0o644}
                   for name, path in sorted(files.items())}
@@ -200,7 +219,7 @@ def prepare_inputs(target, directory, profile_path, repository, *, qualification
                     selected_power_preset='baseline', profile_sha256=digest(source_profile),
                     hardware_contract_sha256=profile['contracts']['hardware']['sha256'],
                     power_contract_sha256=profile['contracts']['power']['sha256'],
-                    locks_sha256={name: digest(ROOT / 'locks' / name) for name in LOCKS},
+                    locks_sha256={name: digest(files['locks/' + name]) for name in LOCKS},
                     source_commit=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
                     source_dirty=bool(subprocess.check_output(['git','-C',str(ROOT),'status','--porcelain'],text=True)),
                     files=identities, capture_sha256=hashlib.sha256(json.dumps(identities,sort_keys=True).encode()).hexdigest(),
@@ -208,6 +227,8 @@ def prepare_inputs(target, directory, profile_path, repository, *, qualification
                     kernel_release=profile['pins']['kernel_release'], applaunch_version=profile['pins']['applaunch_version'],
                     package_filename=status['filename'], package_version=status['Version'], package_sha256=status['sha256'],
                     image_name='tyrell-zero-trixie-arm64', hardware_qualified=False, battery_qualified=False)
+    if subjects.candidate:
+        metadata.update(pre_image_candidate=True, input_context=subjects.descriptor_reference)
     write_json(directory / 'image-metadata.json', metadata)
     archive = directory / 'image-input.tar'
     partial = archive.with_suffix('.partial')
@@ -240,6 +261,8 @@ def verify_bundle(path, expected=None):
         if expected is not None and metadata != expected: raise ValueError('Zero capture metadata changed')
         if metadata.get('profile_id') != 'tyrell-zero' or metadata.get('build_mode') != 'zero-native':
             raise ValueError('Not captured Zero inputs')
+        if 'bsp_variant' in metadata:
+            raise ValueError('Unqualified BSP variant cannot enter baseline capture replay')
         files = metadata['files']
         capture = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
         if capture != metadata.get('capture_sha256') or set(names) != set(files) | {'image-metadata.json'}:
@@ -253,8 +276,37 @@ def verify_bundle(path, expected=None):
             if files['locks/' + name]['sha256'] != sha: raise ValueError('Captured lock differs')
         if files['image/profiles/tyrell-zero.json']['sha256'] != metadata['profile_sha256']:
             raise ValueError('Captured Zero profile differs')
+        profile_member = archive.getmember('image/profiles/tyrell-zero.json')
+        if profile_member.size > 16 * 1024 * 1024:
+            raise ValueError('Oversized captured Zero profile')
+        captured_profile = read_json(archive.extractfile(profile_member).read(16 * 1024 * 1024 + 1))
+        if not isinstance(captured_profile, dict):
+            raise ValueError('Captured Zero profile must be a JSON object')
+        if 'bsp_variant' in captured_profile:
+            raise ValueError('Unqualified BSP variant profile cannot enter baseline capture replay')
         if files['apt-repository/apt-lock.json']['sha256'] != metadata['locks_sha256']['tyrell-zero-apt.json']:
             raise ValueError('Captured Zero APT repository differs')
+        if ('pre_image_candidate' in metadata or 'input_context' in metadata
+                or 'candidate-input-context.json' in files):
+            if metadata.get('pre_image_candidate') is not True or not isinstance(metadata.get('input_context'), dict):
+                raise ValueError('Invalid pre-image candidate capture marker')
+            ref = metadata['input_context']
+            if (set(ref) != {'path', 'sha256', 'bytes'} or not isinstance(ref.get('path'), str)
+                    or not SHA.fullmatch(str(ref.get('sha256', '')))
+                    or 'candidate-input-context.json' not in files):
+                raise ValueError('Candidate descriptor is absent from captured inputs')
+            relative(ref['path'])
+            identity = files['candidate-input-context.json']
+            if (identity['sha256'] != ref['sha256'] or identity['bytes'] != ref['bytes']
+                    or type(ref['bytes']) is not int or not 0 < ref['bytes'] <= 65536):
+                raise ValueError('Captured candidate descriptor differs')
+            document = read_json(archive.extractfile('candidate-input-context.json').read(65537))
+            context_api = runpy.run_path(str(Path(__file__).with_name('zero_inputs.py')))
+            inputs = context_api['validate_descriptor'](document)
+            for name, item in inputs.items():
+                captured = files['locks/' + name]
+                if captured['sha256'] != item['sha256'] or captured['bytes'] != item['bytes']:
+                    raise ValueError('Captured candidate subject differs from descriptor: ' + name)
         return metadata
 
 
@@ -355,11 +407,40 @@ os.unlink(source)
     b['guest']('sudo','-n','python3','-c',installer,transfer,job['job_id'],job['bundle_sha256'])
 
 
+def verify_launch_inputs(target, job, metadata, *, mode):
+    """Fresh attempts require selected authority; retries retain frozen history."""
+    if metadata.get('pre_image_candidate') is True:
+        raise ValueError('Pre-image candidate inputs cannot launch an image build')
+    if mode == 'stage2':
+        retained = load_job(target, job['job_id'])
+        if retained != job or not retained['attempts']:
+            raise ValueError('Stage2 resume requires a persisted frozen prior attempt')
+        return
+    if mode != 'fresh':
+        raise ValueError('Invalid Zero image launch mode')
+    profiles = runpy.run_path(str(ROOT / 'image/profiles.py'))
+    profile_path = job.get('profile_path', 'image/profiles/tyrell-zero.json')
+    report = profiles['require_build_ready'](profile_path, root=ROOT)
+    if report.get('build_ready') is not True:
+        raise ValueError('Fresh Zero launch requires selected canonical build readiness')
+    selected_profile = profiles['repository_path'](ROOT, profile_path)
+    if digest(selected_profile) != metadata.get('profile_sha256'):
+        raise ValueError('Captured profile differs from the selected canonical profile')
+    for name in LOCKS:
+        selected_lock = profiles['repository_path'](ROOT, 'locks/' + name)
+        if digest(selected_lock) != metadata.get('locks_sha256', {}).get(name):
+            raise ValueError('Captured lock differs from selected canonical inputs: ' + name)
+
+
 def launch(target, job, common, *, mode='fresh'):
+    # Qualification captures can be inspected/replayed by preparation helpers,
+    # but cannot become an image attempt before canonical cohort selection.
+    directory = Path(target) / 'jobs' / job['job_id']
+    metadata = verify_bundle(directory / 'image-input.tar')
+    verify_launch_inputs(target, job, metadata, mode=mode)
     b = api()
     old = common['assert_idle']()
     resources = runpy.run_path(str(ROOT / 'image/resources.py'))
-    directory = Path(target) / 'jobs' / job['job_id']
     size = (directory / 'image-input.tar').stat().st_size
     resources['preflight'](ROOT, target, operation='build', input_bytes=size)
     free = int(b['guest']('python3','-c','import shutil;print(shutil.disk_usage("/var/tmp").free)',
@@ -574,7 +655,8 @@ def main(args, common):
             metadata=verify_bundle(bundle)
             job=dict(schema=1,build_mode='zero-native',job_id=directory.name,bundle_sha256=digest(bundle),
                      capture_sha256=metadata['capture_sha256'],guest_input=GUEST_BASE+'/'+directory.name+'/input',
-                     active_attempt=0,attempts=[])
+                     profile_path=str(Path(args.profile).relative_to(ROOT) if Path(args.profile).is_absolute()
+                                      else args.profile), active_attempt=0,attempts=[])
             write_json(directory/'job.json',job)
             print('Verified Zero input bundle: '+str(bundle),flush=True)
             if args.prepare_only:return

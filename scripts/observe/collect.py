@@ -13,6 +13,7 @@ import resource
 import select
 import signal
 import stat
+import subprocess
 import sys
 import time
 
@@ -26,6 +27,21 @@ RESULT_BYTES = 1024 * 1024
 SNAPSHOT_SECONDS = 2.0
 SCHEDULE_GRACE_SECONDS = 0.05
 MEMBERS = 16
+BOOT_ID_PATH = "/proc/sys/kernel/random/boot_id"
+BOOT_STATE_PATH = "/run/tyrell-zero/boot-state.json"
+BOOT_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z")
+BOOT_UNITS = ("tyrell-zero-boot-state.service", "cardputerzero-diskid.service",
+              "systemd-user-sessions.service", "tyrell-zero-wizard.service",
+              "tyrell-zero-session.service")
+BOOT_TIMESTAMPS = ("InactiveExitTimestampMonotonic", "ExecMainStartTimestampMonotonic",
+                   "ExecMainExitTimestampMonotonic", "ActiveEnterTimestampMonotonic")
+BOOT_PROPERTIES = ("Id", "LoadState", "ActiveState", "SubState", "Result",
+                   "ConditionResult", "InvocationID", *BOOT_TIMESTAMPS)
+BOOT_COMMAND = ("/usr/bin/systemctl", "--system", "--no-pager", "--no-ask-password",
+                "show", "--all", "--property=" + ",".join(BOOT_PROPERTIES), *BOOT_UNITS)
+BOOT_COMMAND_SECONDS = 0.75
+BOOT_COMMAND_BYTES = 32 * 1024
+BOOT_STATE_BYTES = 16 * 1024
 NAME = re.compile(r"[A-Za-z0-9_.:+-]{1,128}\Z")
 PROC = ("/proc/meminfo", "/proc/stat", "/proc/vmstat", "/proc/diskstats",
         "/proc/interrupts", "/proc/pressure/cpu", "/proc/pressure/memory",
@@ -180,6 +196,176 @@ def value(readings, name):
     return reading.get("raw") if reading.get("status") == "ok" else None
 
 
+def boot_id(reader):
+    reading = reader.read(BOOT_ID_PATH, 128)
+    if reading["status"] != "ok":
+        return {"status": reading["status"]}
+    identity = reading["raw"].strip()
+    return {"status": "ok", "value": identity} if BOOT_ID.fullmatch(identity) else {"status": "malformed"}
+
+
+def boot_session(reader, identity):
+    """Return only the latch's no-secret boot classification, never account/config data."""
+    reading = reader.read(BOOT_STATE_PATH, BOOT_STATE_BYTES)
+    if reading["status"] != "ok":
+        return {"status": reading["status"]}
+    try:
+        from records import decode
+        state = decode(reading["raw"])
+        modes = {"setup": "setup", "native-ready": "configured", "recovery": "recovery"}
+        if (not isinstance(state, dict) or type(state.get("schema")) is not int or state["schema"] != 1
+                or state.get("mode") not in modes or not isinstance(state.get("boot_id"), str)
+                or not BOOT_ID.fullmatch(state["boot_id"])):
+            return {"status": "malformed"}
+        if identity.get("status") != "ok" or state["boot_id"] != identity["value"]:
+            return {"status": "boot_mismatch"}
+        return {"status": "ok", "mode": modes[state["mode"]],
+                "latched_mode": state["mode"], "boot_id": state["boot_id"]}
+    except (ValueError, TypeError):
+        return {"status": "malformed"}
+
+
+def systemd_show():
+    """The sole command is a fixed read-only system-manager property query."""
+    process = None
+    try:
+        process = subprocess.Popen(BOOT_COMMAND, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL, close_fds=True,
+                                   env={"PATH": "/usr/bin:/bin", "LC_ALL": "C", "SYSTEMD_COLORS": "0",
+                                        "SYSTEMD_PAGER": "", "SYSTEMD_PAGERSECURE": "1"})
+        deadline = time.monotonic() + BOOT_COMMAND_SECONDS
+        data = bytearray()
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not select.select([process.stdout], [], [], max(0, remaining))[0]:
+                return {"status": "timeout"}
+            chunk = os.read(process.stdout.fileno(), min(4096, BOOT_COMMAND_BYTES + 1 - len(data)))
+            if not chunk:
+                break
+            data.extend(chunk)
+            if len(data) > BOOT_COMMAND_BYTES:
+                return {"status": "oversized"}
+        try:
+            returncode = process.wait(timeout=max(0, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            return {"status": "timeout"}
+        # systemctl may return nonzero with usable not-found unit properties.
+        return {"status": "ok" if returncode == 0 else "nonzero", "stdout": bytes(data)}
+    except FileNotFoundError:
+        return {"status": "missing"}
+    except PermissionError:
+        return {"status": "denied"}
+    except OSError:
+        return {"status": "error"}
+    finally:
+        if process is not None:
+            if process.poll() is None:
+                process.kill()
+            if process.stdout is not None:
+                process.stdout.close()
+            # A stalled child cannot add an unbounded reap to the snapshot.
+            try:
+                process.wait(timeout=0.05)
+            except subprocess.TimeoutExpired:
+                pass
+
+
+def systemd_properties(command, finished_us):
+    """Reject unexpected/duplicate properties; never retain arbitrary command output."""
+    failure = command.get("status", "error")
+    missing = {unit: {"status": failure, "properties": {}, "missing_fields": list(BOOT_PROPERTIES)}
+               for unit in BOOT_UNITS}
+    if failure not in ("ok", "nonzero"):
+        return {"status": failure, "units": missing}
+    raw = command.get("stdout")
+    if not isinstance(raw, bytes) or len(raw) > BOOT_COMMAND_BYTES:
+        return {"status": "malformed", "units": {unit: dict(row, status="malformed") for unit, row in missing.items()}}
+    try:
+        text = raw.decode("utf-8", errors="strict")
+        sections = {}
+        for block in text.strip().split("\n\n"):
+            fields = {}
+            for line in block.splitlines():
+                key, separator, val = line.partition("=")
+                if not separator or key not in BOOT_PROPERTIES or key in fields:
+                    raise ValueError("unexpected property")
+                fields[key] = val
+            unit = fields.get("Id")
+            if unit not in BOOT_UNITS or unit in sections:
+                raise ValueError("unexpected unit")
+            sections[unit] = fields
+    except (UnicodeError, ValueError):
+        return {"status": "malformed", "units": {unit: dict(row, status="malformed") for unit, row in missing.items()}}
+    units = {}
+    for unit in BOOT_UNITS:
+        fields = sections.get(unit, {})
+        absent = [name for name in BOOT_PROPERTIES if name not in fields]
+        parsed = {}
+        malformed = False
+        for name, val in fields.items():
+            if name in BOOT_TIMESTAMPS:
+                if not re.fullmatch(r"[0-9]{1,20}", val) or int(val) > min(2 ** 64 - 1, finished_us):
+                    malformed = True
+                else:
+                    parsed[name] = int(val)
+            elif name == "InvocationID":
+                if val and not re.fullmatch(r"[0-9a-f]{32}", val):
+                    malformed = True
+                else:
+                    parsed[name] = val
+            elif name == "ConditionResult":
+                if val not in ("yes", "no"):
+                    malformed = True
+                else:
+                    parsed[name] = val
+            elif name == "Id":
+                parsed[name] = val
+            elif not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", val):
+                malformed = True
+            else:
+                parsed[name] = val
+        for earlier, later in ((BOOT_TIMESTAMPS[0], BOOT_TIMESTAMPS[1]),
+                               (BOOT_TIMESTAMPS[0], BOOT_TIMESTAMPS[3])):
+            if parsed.get(earlier) and parsed.get(later) and parsed[earlier] > parsed[later]:
+                malformed = True
+        if (parsed.get("ActiveState") in ("inactive", "failed") and
+                parsed.get(BOOT_TIMESTAMPS[1]) and parsed.get(BOOT_TIMESTAMPS[2]) and
+                parsed[BOOT_TIMESTAMPS[1]] > parsed[BOOT_TIMESTAMPS[2]]):
+            malformed = True
+        status = ("malformed" if malformed else "missing" if not fields or fields.get("LoadState") == "not-found"
+                  else "incomplete" if absent else "ok")
+        units[unit] = {"status": status, "properties": {} if malformed else parsed, "missing_fields": absent}
+    return {"status": "ok" if failure == "ok" and all(row["status"] == "ok" for row in units.values()) else "partial",
+            "units": units}
+
+
+def observe_boot(reader, runner=None):
+    started = time.monotonic_ns() // 1000
+    boottime = getattr(time, "CLOCK_BOOTTIME", None)
+    clocks = {"clock": "CLOCK_MONOTONIC", "started_us": started}
+    if boottime is not None:
+        clocks["boottime_started_us"] = time.clock_gettime_ns(boottime) // 1000
+    before = boot_id(reader)
+    session = boot_session(reader, before)
+    # Fixture roots never cause a command against the host manager.
+    command = ({"status": "not_collected"} if runner is None and reader.root != Path("/")
+               else (runner or systemd_show)())
+    after = boot_id(reader)
+    session_after = boot_session(reader, after)
+    if session != session_after:
+        session = {"status": "changed"}
+    clocks["finished_us"] = time.monotonic_ns() // 1000
+    if boottime is not None:
+        clocks["boottime_finished_us"] = time.clock_gettime_ns(boottime) // 1000
+    return {"schema": 1, "boot_id": before, "boot_id_after": after,
+            "identity_status": "unavailable" if before.get("status") != "ok" or after.get("status") != "ok"
+                               else "ok" if before["value"] == after["value"] else "changed",
+            "clocks": clocks, "session": session,
+            "systemd": systemd_properties(command, clocks["finished_us"]),
+            "journal": {"status": "not_collected", "reason": "Retain independent scoped journal evidence; unit properties do not prove journal availability."},
+            "physical_readiness": "operator_record_required"}
+
+
 def process_start(text):
     # comm may contain whitespace and ')'. The last ')' terminates it;
     # starttime is field22, hence index19 after fields1 and2.
@@ -252,7 +438,7 @@ def installed_identity(reader, packages):
     return result
 
 
-def snapshot(root, pids, packages, include_identity):
+def snapshot(root, pids, packages, include_identity, *, include_boot=False, boot_runner=None):
     start = time.monotonic()
     reader = Reader(root)
     readings = {name: reader.read(name) for name in (*PROC, *FIXED_SYS)}
@@ -283,16 +469,22 @@ def snapshot(root, pids, packages, include_identity):
         files = {name: reader.read(name) for name in IDENTITY}
         result["identity"] = {"observed_files": files, "kernel_release": files[IDENTITY[0]],
                               **installed_identity(reader, packages), "reference_proven": False}
+    if include_boot:
+        result["boot"] = observe_boot(reader, boot_runner)
     return result
 
 
-def supervised_snapshot(root, pids, packages, include_identity, *, timeout=SNAPSHOT_SECONDS):
+def supervised_snapshot(root, pids, packages, include_identity, *, timeout=SNAPSHOT_SECONDS,
+                        include_boot=False, cancelled=lambda: False):
     """A stalled kernel attribute cannot hold the supervisor's read loop open."""
+    isolate = include_boot and Path(root).resolve(strict=True) == Path("/")
     read_fd, write_fd = os.pipe()
     child = os.fork()
     if child == 0:
         try:
             os.close(read_fd)
+            if isolate:
+                os.setpgid(0, 0)
             signal.signal(signal.SIGTERM, signal.SIG_DFL)
             signal.signal(signal.SIGINT, signal.SIG_DFL)
             signal.signal(signal.SIGALRM, signal.SIG_DFL)
@@ -302,7 +494,8 @@ def supervised_snapshot(root, pids, packages, include_identity, *, timeout=SNAPS
             os.closerange(0, write_fd)
             descriptor_limit = resource.getrlimit(resource.RLIMIT_NOFILE)[0]
             os.closerange(write_fd + 1, descriptor_limit if descriptor_limit != resource.RLIM_INFINITY else 1048576)
-            payload = encoded(snapshot(root, pids, packages, include_identity))
+            payload = encoded(snapshot(root, pids, packages, include_identity, include_boot=True)
+                              if include_boot else snapshot(root, pids, packages, include_identity))
             if len(payload) > SNAPSHOT_BYTES:
                 os._exit(2)
             offset = 0
@@ -312,18 +505,25 @@ def supervised_snapshot(root, pids, packages, include_identity, *, timeout=SNAPS
         except BaseException:
             os._exit(2)
     os.close(write_fd)
+    if isolate:
+        try:
+            os.setpgid(child, child)
+        except (ProcessLookupError, PermissionError):
+            pass
     data = bytearray()
     deadline = time.monotonic() + timeout
     outcome = "error"
     try:
         while True:
+            if cancelled():
+                outcome = "cancelled"
+                break
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 outcome = "timeout"
                 break
-            if not select.select([read_fd], [], [], remaining)[0]:
-                outcome = "timeout"
-                break
+            if not select.select([read_fd], [], [], min(remaining, 0.05))[0]:
+                continue
             chunk = os.read(read_fd, min(65536, SNAPSHOT_BYTES + 1 - len(data)))
             if not chunk:
                 break
@@ -331,7 +531,6 @@ def supervised_snapshot(root, pids, packages, include_identity, *, timeout=SNAPS
             if len(data) > SNAPSHOT_BYTES:
                 outcome = "oversized"
                 break
-        os.waitpid(child, os.WNOHANG)
         # EOF can precede the child's final exit by a scheduling quantum. The
         # payload is sufficient; never block waitpid on a kernel-stalled child.
         if data and outcome == "error":
@@ -345,6 +544,13 @@ def supervised_snapshot(root, pids, packages, include_identity, *, timeout=SNAPS
                 "snapshot_failed": True}
     finally:
         os.close(read_fd)
+        # All command descendants share this isolated group; a timeout or
+        # cancellation must not leave a property-query process behind.
+        if isolate:
+            try:
+                os.killpg(child, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
         try:
             pid, _ = os.waitpid(child, os.WNOHANG)
             if pid == 0:
@@ -365,7 +571,7 @@ def write_file(directory_fd, name, data):
 
 
 def collect(plan, output, root=Path("/"), *, clock=time.monotonic, sleep=time.sleep,
-            take_snapshot=supervised_snapshot, cancelled=lambda: False):
+            take_snapshot=supervised_snapshot, cancelled=lambda: False, boot_milestones=False):
     """Collect a validated plan into a new private directory. Fixtures use root."""
     from records import validate_plan
     validate_plan(plan)
@@ -386,6 +592,11 @@ def collect(plan, output, root=Path("/"), *, clock=time.monotonic, sleep=time.sl
     observed_start = start + config["settle_seconds"]
     total_bytes = len(plan_bytes)
     sample_fd = None
+    boot_summary = {"schema": 1, "enabled": True, "status": "observed", "boot_id": None,
+                    "session_mode": None, "unit_invocation_changed": [], "missing_or_invalid_samples": 0,
+                    "systemd_excludes_firmware_time": True, "physical_readiness": "operator_record_required",
+                    "journal": "not_collected"}
+    invocations = {}
 
     def wait_until(target):
         while clock() < target:
@@ -414,8 +625,38 @@ def collect(plan, output, root=Path("/"), *, clock=time.monotonic, sleep=time.sl
                 if clock() > deadline + SCHEDULE_GRACE_SECONDS:
                     raise TimeoutError("collection deadline")
                 before = clock()
-                sample = take_snapshot(root, config["pids"], plan["reference"]["app_packages"], index == 0)
+                snapshot_args = (root, config["pids"], plan["reference"]["app_packages"], index == 0)
+                sample = (take_snapshot(*snapshot_args, include_boot=True, cancelled=cancelled)
+                          if boot_milestones else take_snapshot(*snapshot_args))
                 after = clock()
+                boot_error = None
+                if boot_milestones:
+                    boot = sample.get("boot", {})
+                    session = boot.get("session", {})
+                    identity_value = boot.get("boot_id", {}).get("value")
+                    if boot.get("identity_status") != "ok":
+                        boot_error = "boot identity unavailable or changed during snapshot"
+                    elif boot_summary["boot_id"] is not None and identity_value != boot_summary["boot_id"]:
+                        boot_error = "boot identity changed during observation"
+                    elif session.get("status") != "ok":
+                        boot_error = "boot session unavailable or changed during snapshot"
+                    elif boot_summary["session_mode"] is not None and session.get("mode") != boot_summary["session_mode"]:
+                        boot_error = "boot session changed during observation"
+                    if boot_summary["boot_id"] is None:
+                        boot_summary["boot_id"] = identity_value
+                    if boot_summary["session_mode"] is None and session.get("status") == "ok":
+                        boot_summary["session_mode"] = session.get("mode")
+                    if boot_error or boot.get("systemd", {}).get("status") != "ok":
+                        boot_summary["missing_or_invalid_samples"] += 1
+                        boot_summary["status"] = "incomplete"
+                    for unit, row in boot.get("systemd", {}).get("units", {}).items():
+                        invocation = row.get("properties", {}).get("InvocationID")
+                        if invocation and invocation != "0" * 32:
+                            if unit in invocations and invocation != invocations[unit]:
+                                if unit not in boot_summary["unit_invocation_changed"]:
+                                    boot_summary["unit_invocation_changed"].append(unit)
+                                boot_summary["status"] = "incomplete"
+                            invocations[unit] = invocation
                 identity = sample.pop("identity", identity)
                 sample.update(schema=1, index=index, monotonic_seconds=before,
                               elapsed_seconds=before - observed_start,
@@ -431,8 +672,12 @@ def collect(plan, output, root=Path("/"), *, clock=time.monotonic, sleep=time.sl
                 samples_hash.update(blob)
                 total_bytes += len(blob)
                 sample_count += 1
+                if cancelled():
+                    raise InterruptedError("cancelled")
                 if sample.get("snapshot_failed"):
                     raise RuntimeError("bounded snapshot failed")
+                if boot_error:
+                    raise RuntimeError(boot_error)
             wait_until(deadline)
             samples.flush()
             os.fsync(samples.fileno())
@@ -480,6 +725,19 @@ def collect(plan, output, root=Path("/"), *, clock=time.monotonic, sleep=time.sl
             ],
         }
         result_bytes = encoded(result)
+        if boot_milestones:
+            if status != "completed" or not sample_count:
+                boot_summary["status"] = "incomplete"
+            boot_summary["unit_invocation_changed"].sort()
+            result["boot_observation"] = boot_summary
+            result["limits"].update(boot_command_seconds=BOOT_COMMAND_SECONDS,
+                                    boot_command_bytes=BOOT_COMMAND_BYTES, boot_state_bytes=BOOT_STATE_BYTES)
+            result["limitations"] += [
+                "Boot milestones are fixed system-manager properties, exclude firmware time, and may describe a later unit restart.",
+                "Zero systemd timestamps are unset; service state/start never establishes a usable frame or accepted input.",
+                "Only the boot-state latch mode and boot ID are retained; account/configuration contents are not collected.",
+            ]
+            result_bytes = encoded(result)
         if len(result_bytes) > RESULT_BYTES:
             result.update(status="failed", error="result budget exceeded",
                           identity={"reference_proven": False, "app_packages": {}, "status": "oversized"})
@@ -499,6 +757,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True, help="New directory; never overwritten")
+    parser.add_argument("--boot-milestones", action="store_true",
+                        help="Opt in to bounded read-only properties for five fixed system units; requires current boot latch")
     args = parser.parse_args()
     if not sys.platform.startswith("linux"):
         parser.error("Live observation requires Linux; fixtures use the Python API")
@@ -509,7 +769,8 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     try:
-        result = collect(load_json(args.plan), args.output, cancelled=lambda: stopped[0])
+        result = collect(load_json(args.plan), args.output, cancelled=lambda: stopped[0],
+                         boot_milestones=args.boot_milestones)
     except (OSError, ValueError) as exc:
         parser.exit(2, str(exc) + "\n")
     print(json.dumps({"status": result["status"], "sample_count": result["sample_count"],

@@ -11,7 +11,7 @@ import re
 import stat
 import tempfile
 
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 PROFILE = "tyrell-zero"
 WORKFLOW = "native-setup-v1"
 INTEGRATION = "/usr/share/tyrell-zero/session-integration.json"

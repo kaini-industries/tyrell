@@ -181,8 +181,8 @@ def install_custom(job):
     fields = {api['deb_fields'](p)['Package']: api['deb_fields'](p) for p in debs}
     if set(fields) != {'tyrell-status', 'tyrell-zero-session', 'tyrell-zero-store', 'tyrell-zero-power-policy'}:
         raise ValueError('Expected exactly the four captured custom packages')
-    if fields['tyrell-zero-session']['Version'] != '0.3.1-1':
-        raise ValueError('Expected native session 0.3.1')
+    if fields['tyrell-zero-session']['Version'] != '0.3.2-1':
+        raise ValueError('Expected native session 0.3.2')
     public = '/usr/share/APPLaunch/bin/M5CardputerZero-AppStore'
     original = public + '.vendor'
     if sha(root / public.lstrip('/')) != 'cb1a9db6224c90e3b4efdfd6da2936aa4d6e535c40fede64517ba7b09aa661aa':

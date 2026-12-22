@@ -67,7 +67,7 @@ class Smoke:
         self.checks.append(record)
         require(passed, name)
 
-    def fixture(self, label, script=FAIL_SCRIPT):
+    def fixture(self, label, script=FAIL_SCRIPT, *, candidate=False):
         identifier = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ-") + uuid.uuid4().hex[:8]
         root = BASE / identifier
         root.mkdir(mode=0o700)
@@ -84,6 +84,15 @@ class Smoke:
                     "image/profiles/tyrell-zero.json": (profile, 0o644),
                     "apt-repository/apt-lock.json": (lock_bytes, 0o644)}
         for name in self.tools["LOCKS"]: payloads["locks/" + name] = (lock_bytes, 0o644)
+        descriptor=None
+        if candidate:
+            subjects=('tyrell-zero-build-inputs.json','tyrell-zero-session-source.json','tyrell-zero-apt.json',
+                      'tyrell-zero-apps.json','tyrell-zero-native-compat.json')
+            descriptor=(json.dumps(dict(schema=1,kind='tyrell-zero-candidate-input-context',profile='tyrell-zero',
+                purpose='pre-image-native-cohort-qualification',inputs={name:dict(path='candidate/'+name,
+                    sha256=sha(lock_bytes),bytes=len(lock_bytes)) for name in subjects}),sort_keys=True)+'\n').encode()
+            payloads['candidate-input-context.json']=(descriptor,0o644)
+            payloads['image/zero_inputs.py']=((self.source/'image/zero_inputs.py').read_bytes(),0o644)
         files = {name: {"sha256": sha(data), "bytes": len(data), "mode": mode}
                  for name, (data, mode) in sorted(payloads.items())}
         metadata = {"schema": 1, "profile_id": "tyrell-zero", "build_mode": "zero-native",
@@ -92,6 +101,9 @@ class Smoke:
                     "locks_sha256": {name: sha(lock_bytes) for name in self.tools["LOCKS"]},
                     "profile_sha256": sha(profile), "scope": "runner-failure-fixture-only",
                     "image_build": False, "image_qualified": False, "hardware_qualified": False}
+        if candidate:
+            metadata.update(pre_image_candidate=True,input_context=dict(path='candidate/context.json',
+                sha256=sha(descriptor),bytes=len(descriptor)))
         metadata_bytes = (json.dumps(metadata, sort_keys=True, indent=2) + "\n").encode()
         with tarfile.open(root / "image-input.tar", "w") as archive:
             for name, (data, mode) in sorted({**payloads, "image-metadata.json": (metadata_bytes, 0o644)}.items()):
@@ -181,6 +193,12 @@ class Smoke:
         self.check("environment_identity_refused_before_work", execution.returncode != 0
                    and "execution identity differs" in execution.stderr and not Path(identity["result_path"]).exists())
         self.run(identity);self.failure(identity, True)
+
+        candidate=self.fixture('candidate_context_rejected',candidate=True)
+        execution=self.run(candidate)
+        self.check('candidate_refused_before_build',execution.returncode != 0
+                   and 'Pre-image candidate inputs cannot execute an image build' in execution.stderr)
+        self.failure(candidate,False)
 
         interrupted = self.fixture("interrupted_execution", WAIT_SCRIPT)
         command, env = self.invocation(interrupted)

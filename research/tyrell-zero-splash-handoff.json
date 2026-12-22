@@ -1,0 +1,400 @@
+{
+  "schema": 1,
+  "kind": "tyrell-zero-splash-handoff-diagnosis",
+  "recorded_date_local": "2026-11-30",
+  "timezone": "America/Chicago",
+  "recorded_at_utc": "2026-12-01T01:53:39.413956+00:00",
+  "status": "diagnostic-recoverable-development-baseline-observed-full-z4-pending",
+  "scope": "Observed failure of frozen November image and isolated display-handoff diagnostic with recorded owner-shell repair",
+  "selected_image": {
+    "job_id": "20261125T054827270121Z-dbd95ae2",
+    "attempt": 1,
+    "source_commit": "9b2f09c9bdf8418558ca5e04d9f4dad0f8291fda",
+    "raw": {
+      "bytes": 4294967296,
+      "sha256": "167943270e90f2f5f8bf125362449181bfa31ce52f5ee91adfdde08284e59455"
+    },
+    "compressed": {
+      "bytes": 1192730608,
+      "sha256": "d7e6782fe7de4bb00a5d27cc6035497331f0613de44aaae2c1d447ef57d480cb"
+    },
+    "validation_record": "research/tyrell-zero-nov19-image-validation.json",
+    "bsp_commit": "a3fd3e83c0247e16e194e7e40f7fc1f5be933dd4",
+    "kernel_release": "6.18.39+rpt-rpi-v8",
+    "power_preset": "baseline",
+    "original_artifact_unchanged": true
+  },
+  "operator_observation": {
+    "card_bytes": 31267487744,
+    "write_method": "command-line dd",
+    "preboot_raw_region_readback_verified": true,
+    "reported_screen": "M5 logo remains after five minutes",
+    "result": "native setup not visible",
+    "stock_card_recovery": "normal launcher reached; separately operator-reported",
+    "backup_restore_rehearsal": "not performed; original-card backup skipped at user direction"
+  },
+  "captured_evidence": {
+    "prefix_bytes": 4294967296,
+    "prefix_sha256": "c191bf99ff06caf4aad92b7f298b49533418db33e7d46886bbba2fa7f1bcef35",
+    "partitions_complete": true,
+    "unused_physical_tail_omitted": true,
+    "inspection_hash_before_equals_after": true,
+    "root_mount_options": "ro,noload,nodev,nosuid,noexec",
+    "journal_replay": false,
+    "filesystem_repairs": false,
+    "private_evidence": {
+      "operator_first_boot": {
+        "path": "device-results/nov25-baseline-20261130T180158/operator-card-31267487744/verified-nov25-first-boot.json",
+        "bytes": 869,
+        "sha256": "8b5d2c776f4f04946fa5f3e31e63bdfb241c198fbf93f480b2f4fc1aa395df42",
+        "visibility": "private-ignored-evidence"
+      },
+      "verified_write": {
+        "path": "device-results/nov25-baseline-20261130T180158/operator-card-31267487744/write-attempt-01/sd-write-01-result.json",
+        "bytes": 770,
+        "sha256": "bf26630d53c1e35323537f29b4e47a4be0175422ec24e0a5ceb2e2b07950849b",
+        "visibility": "private-ignored-evidence"
+      },
+      "prefix_capture": {
+        "path": "device-results/nov25-baseline-20261130T180158/operator-card-31267487744/read-after-verified-boot-02/capture-result.json",
+        "bytes": 927,
+        "sha256": "1413793cef8910d5f440bf7ad945cd7b7b127ca09f0c442340281946ca76cb1d",
+        "visibility": "private-ignored-evidence"
+      },
+      "offline_inspection": {
+        "path": "device-results/nov25-baseline-20261130T180158/operator-card-31267487744/read-after-verified-boot-02/linux-inspection-v2/results/inspection-report.json",
+        "bytes": 14099,
+        "sha256": "7ee9343b201c3ab4bc0f19ccbb5709458ef7d9d6cdec16a62c7bf04c6f1091d6",
+        "visibility": "private-ignored-evidence"
+      },
+      "unit_journal": {
+        "path": "device-results/nov25-baseline-20261130T180158/operator-card-31267487744/read-after-verified-boot-02/linux-inspection-v2/results/boot-0-units.txt",
+        "bytes": 3534,
+        "sha256": "ce0a83cf7107c5aee1e0339d53f3b84086094a3027f25411a038de0740a8e8cb",
+        "visibility": "private-ignored-evidence"
+      },
+      "kernel_journal": {
+        "path": "device-results/nov25-baseline-20261130T180158/operator-card-31267487744/read-after-verified-boot-02/linux-inspection-v2/results/boot-0-kernel.txt",
+        "bytes": 47019,
+        "sha256": "a7321e759ff9ef5f659c138b57dea5c3f426898a0720611c38b434392a3847b1",
+        "visibility": "private-ignored-evidence"
+      },
+      "warning_journal": {
+        "path": "device-results/nov25-baseline-20261130T180158/operator-card-31267487744/read-after-verified-boot-02/linux-inspection-v2/results/boot-0-warnings.txt",
+        "bytes": 6211,
+        "sha256": "1297d10908aa579c729a6ff839971f3e003dee2d6fed4f4a4659f98d560d8302",
+        "visibility": "private-ignored-evidence"
+      },
+      "journal_verification": {
+        "path": "device-results/nov25-baseline-20261130T180158/operator-card-31267487744/read-after-verified-boot-02/linux-inspection-v2/results/journal-verify.txt",
+        "bytes": 293,
+        "sha256": "2868c2c9d2d4a004bd7d7a4f12dc4fce14a708483a5ea107ec9fad1eefe0dbc1",
+        "visibility": "private-ignored-evidence"
+      },
+      "guide_source_audit": {
+        "path": "device-results/nov25-baseline-20261130T180158/operator-card-31267487744/guide-render-audit.json",
+        "bytes": 4898,
+        "sha256": "c3dd3c1843a9bc2be7af58503fe5889aab80cbb5ce24b79091294827fcc86eca",
+        "visibility": "private-ignored-evidence"
+      }
+    }
+  },
+  "observed_milestones": [
+    {
+      "seconds": 15.076078,
+      "component": "panel driver",
+      "event": "registers fb0"
+    },
+    {
+      "seconds": 15.856148,
+      "component": "fb_load",
+      "event": "starts with DRM card1 and keep-open enabled"
+    },
+    {
+      "seconds": 16.212199,
+      "component": "fb_load",
+      "event": "DRM logo displayed"
+    },
+    {
+      "seconds": 16.212485,
+      "component": "fb_load",
+      "event": "waits for watched application"
+    },
+    {
+      "seconds": 18.907018,
+      "component": "systemd-firstboot.service",
+      "event": "starts"
+    },
+    {
+      "seconds": 19.020505,
+      "component": "systemd-firstboot.service",
+      "event": "finishes"
+    },
+    {
+      "seconds": 24.583819,
+      "component": "cardputerzero-diskid.service",
+      "event": "starts"
+    },
+    {
+      "seconds": 24.913166,
+      "component": "tyrell-zero-boot-state.service",
+      "event": "starts"
+    },
+    {
+      "seconds": 26.368758,
+      "component": "cardputerzero-diskid.service",
+      "event": "finishes"
+    },
+    {
+      "seconds": 30.532102,
+      "component": "boot-state helper",
+      "event": "setup mode; setup-pending"
+    },
+    {
+      "seconds": 30.6432,
+      "component": "tyrell-zero-boot-state.service",
+      "event": "finishes"
+    },
+    {
+      "seconds": 35.912799,
+      "component": "tyrell-zero-wizard.service",
+      "event": "starts"
+    },
+    {
+      "seconds": 37.466368,
+      "component": "private Wizard",
+      "event": "starts Keyboard Guide"
+    },
+    {
+      "seconds": 37.640574,
+      "component": "Keyboard Guide",
+      "event": "reports display320x170"
+    },
+    {
+      "seconds": 40.274895,
+      "component": "Keyboard Guide",
+      "event": "reports keyboard lesson started"
+    },
+    {
+      "seconds": 436.032141,
+      "component": "power-switch handler",
+      "event": "emergency read-only remount"
+    }
+  ],
+  "evidence_interpretation": {
+    "linux_started": true,
+    "boot_state_timeout_observed": false,
+    "boot_state_elapsed_seconds": 5.730034,
+    "boot_state_timeout_seconds": 20,
+    "guide_crash_or_exit_recorded_before_power_switch": false,
+    "physical_guide_visibility": false,
+    "physical_keyboard_or_audio_acceptance": false,
+    "monotonic_timestamps_are_not_first_frame_measurements": true
+  },
+  "splash_handoff": {
+    "bsp_source": {
+      "fb_load.c": {
+        "path": "modules/st7789v-1.0/fb_load.c",
+        "bytes": 76043,
+        "sha256": "6b01c08727175fa7d1fac3fd1a542326a7d8dd6b947832576b3f543c0bffb89c",
+        "url": "https://github.com/m5stack/m5stack-linux-dtoverlays/blob/a3fd3e83c0247e16e194e7e40f7fc1f5be933dd4/modules/st7789v-1.0/fb_load.c"
+      },
+      "fb_load.service": {
+        "path": "modules/st7789v-1.0/fb_load.service",
+        "bytes": 406,
+        "sha256": "e0212c365a35ad170729c62d1bddff21061e5ff60f1a59587b9dadd50e547621",
+        "url": "https://github.com/m5stack/m5stack-linux-dtoverlays/blob/a3fd3e83c0247e16e194e7e40f7fc1f5be933dd4/modules/st7789v-1.0/fb_load.service"
+      }
+    },
+    "retained_binary": {
+      "path": "/usr/sbin/fb_load",
+      "bytes": 72472,
+      "sha256": "fa48f456084d5548cca3a69013aa940ad2d2a2c3cd516905d64b05304060300c"
+    },
+    "retained_unit": {
+      "path": "/etc/systemd/system/fb_load.service",
+      "bytes": 406,
+      "sha256": "e0212c365a35ad170729c62d1bddff21061e5ff60f1a59587b9dadd50e547621",
+      "exec_start": "/usr/sbin/fb_load --keep-open",
+      "type": "simple",
+      "remain_after_exit": true
+    },
+    "watched_executable_paths": [
+      "/usr/share/APPLaunch/bin/M5CardputerZero-APPLaunch",
+      "/usr/share/APPLaunch/bin/LaunchWizard"
+    ],
+    "private_wizard": "/usr/libexec/tyrell-zero/LaunchWizard",
+    "guide_executable": "/usr/share/APPLaunch/bin/M5CardputerZero-Keyboard-Guide",
+    "matching_method": "exact readlink comparison of process executable and watched paths",
+    "normal_handoff": "write fbdev logo, return and close held DRM file descriptor",
+    "observed_normal_handoff": false
+  },
+  "guide": {
+    "release": {
+      "repository": "CardputerZero/Keyboard-Guide",
+      "tag": "v1.0.1",
+      "commit": "dd0c1bf630ce2eabaca218417763a66fa8efe1cc",
+      "package_sha256": "d7fdc0aeb6b3a9b2c7c7450962ca1bf2211790fec488abc97235f052ded43c30",
+      "package_bytes": 1129196
+    },
+    "source_references": [
+      {
+        "path": "src/hal/keyboard_guide_lvgl_hal.cpp",
+        "git_blob": "940384103beba36bc5c16467f35d91fdb0f82bfa",
+        "url": "https://github.com/CardputerZero/Keyboard-Guide/blob/dd0c1bf630ce2eabaca218417763a66fa8efe1cc/src/hal/keyboard_guide_lvgl_hal.cpp",
+        "findings": [
+          "Hardware display is LVGL fbdev using LV_LINUX_FBDEV_DEVICE or /dev/fb0.",
+          "No DRM acquisition, splash-service stop or explicit force-refresh call exists in this HAL."
+        ]
+      },
+      {
+        "path": "lv_conf.h",
+        "git_blob": "006a16103fd00f449ebca2a4e6f920e9c2570dfe",
+        "url": "https://github.com/CardputerZero/Keyboard-Guide/blob/dd0c1bf630ce2eabaca218417763a66fa8efe1cc/lv_conf.h",
+        "findings": [
+          "Linux uses fbdev mmap with partial rendering; DRM is disabled.",
+          "LVGL internal logging is disabled."
+        ]
+      }
+    ],
+    "display_backend": "LVGL fbdev",
+    "default_framebuffer": "/dev/fb0",
+    "drm_backend_enabled": false
+  },
+  "inference": {
+    "status": "Controlled diagnostic restores visible responsive setup and APPLaunch; owner-shell repair and scoped live baseline collection passed. The follow-up record includes verified reboot/cold boot and a separate Updates failure; full Z4 remains pending.",
+    "explanation": "The splash continues DRM scanout while the running guide writes its fbdev backing buffer because neither the private Wizard nor Keyboard Guide matches the vendor splash watcher."
+  },
+  "diagnostic_proposal": {
+    "status": "written-readback-verified-native-setup-launcher-and-repaired-ssh-observed",
+    "base": "new clone of original frozen raw image",
+    "consumer_units": [
+      "tyrell-zero-wizard.service",
+      "tyrell-zero-session.service"
+    ],
+    "dropin_section": "Service",
+    "exec_start_pre": "/usr/bin/systemctl --system --no-ask-password stop fb_load.service",
+    "synchronous": true,
+    "ignore_failure": false,
+    "separate_diagnostic_marker_required": true,
+    "vendor_splash_unit_and_binary_preserved": true,
+    "guide_preserved": true,
+    "driver_or_firmware_changes": false,
+    "canonical_unit_source_changed": false,
+    "qualification_inherited_from_original_image": false
+  },
+  "acceptance": {
+    "original_image_setup_visibility": "failed",
+    "diagnostic_fix_physically_confirmed": true,
+    "hardware_qualified": false,
+    "battery_qualified": false,
+    "new_release_qualified": false,
+    "diagnostic_confirmation_scope": "Visible guide, initial key response, completed native Wizard, controlled setup reboot, normal APPLaunch including after owner-shell repair; operator-reported. Authenticated SSH verifies UID1000 Bash, restored normal boot arguments and unchanged native readiness.",
+    "native_setup_complete": true,
+    "controlled_setup_reboot": true,
+    "normal_launcher_observed": true,
+    "ssh_login_shell_verified": true,
+    "owner_shell_repair_physically_confirmed": true
+  },
+  "limitations": [
+    "The original immutable image retains its observed display-visibility failure.",
+    "No live DRM descriptor or scanout dump was captured; ownership causality is inferred from the exact source and retained boot logs.",
+    "No recorded crash or exit does not prove uninterrupted process health; ext4 journal replay was disabled during inspection.",
+    "Only the complete partition region was captured; unused physical card tail was omitted.",
+    "The follow-up observed-development-baseline record supplies scoped live session and service-stop evidence. Fixed recovery UI, maintained native/package/runtime/image qualification and remaining Z4 gates are unqualified."
+  ],
+  "updated_at_utc": "2026-12-01T03:33:26.936671+00:00",
+  "diagnostic_confirmation": {
+    "id": "nov25-splash-development-02",
+    "raw_bytes": 4294967296,
+    "raw_sha256": "30f01c1649e3df33369536e17d548bb39698cf826fb333688a87c393055685af",
+    "reported_observation": "Guide is visible and keys respond; APPLaunch appears after setup reboot and again after the one-time owner-shell repair boot",
+    "exact_first_frame_timing": "not measured",
+    "added_regular_files": 6,
+    "added_symlinks": 2,
+    "changed_existing_file_payloads": 0,
+    "release_qualified": false,
+    "evidence": {
+      "derivation": {
+        "path": "device-results/nov25-baseline-20261130T180158/splash-handoff-diagnostic-01/v3/execution/results/derivation-report.json",
+        "bytes": 8745,
+        "sha256": "49bb19e776508284392c40cf8b65f8d59fd04d1ce886eebc9f198cfaa0fe2ac5",
+        "visibility": "private-ignored-evidence"
+      },
+      "write": {
+        "path": "device-results/nov25-baseline-20261130T180158/splash-handoff-diagnostic-01/v3/execution/write-card-01/sd-write-01-result.json",
+        "bytes": 913,
+        "sha256": "06c038f95fa33ba0e3e03faec8030de7b1006916a5b400d95ae72c87ab0f5c3d",
+        "visibility": "private-ignored-evidence"
+      },
+      "guide_observation": {
+        "path": "device-results/nov25-baseline-20261130T180158/splash-handoff-diagnostic-01/v3/guide-visibility-observation.json",
+        "bytes": 868,
+        "sha256": "2b94d8b25c3c862410a93c63bc872a5ea60d8a44a01b0f76bbbbc8ae1afcd1de",
+        "visibility": "private-ignored-evidence"
+      },
+      "diagnostics_worker_smoke": {
+        "path": "device-results/nov25-baseline-20261130T180158/splash-handoff-diagnostic-01/v2/arm64-worker-smoke-result.json",
+        "bytes": 688,
+        "sha256": "19b0069e939b78519a5a3a67fe4cdfa8c3e33e94c39a58cc97420ed9a3756fe0",
+        "visibility": "private-ignored-evidence"
+      },
+      "ssh_repair_verification": {
+        "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/repair-verification.stdout.json",
+        "bytes": 944,
+        "sha256": "4d8ee3d50c6cb3a801749eeb13d4ac6de50cdf7e0515859b4b0bfb320480f92c",
+        "visibility": "private-ignored-evidence"
+      }
+    },
+    "observations": {
+      "source": "operator reports in the active baseline session",
+      "guide_visibility": "observed; operator-reported",
+      "initial_key_response": "observed; operator-reported",
+      "native_wizard_completion": "observed; operator-reported",
+      "controlled_setup_reboot": "observed; operator-reported",
+      "normal_applaunch": "observed; operator-reported",
+      "full_keyboard_matrix": "not established",
+      "audible_audio": "not established",
+      "recovery_ui": "not established",
+      "exact_first_frame_timing": "not measured",
+      "normal_applaunch_after_owner_shell_repair": "observed; operator-reported",
+      "authenticated_ssh_identity": "verified live; UID1000 with /bin/bash",
+      "remaining_live_baseline_collection": "Scoped native/session/storage/reboot/cold-boot/file-transfer and support archive collection completed; full Z4 remains pending"
+    },
+    "ssh_account_issue": {
+      "password_authentication": "succeeded; operator-reported",
+      "reported_result": "This account is currently not available; connection closed after Linux banner",
+      "live_baseline_commands_collected": true,
+      "original_image_account": {
+        "name": "pi",
+        "uid": 1000,
+        "shell": "/usr/sbin/nologin",
+        "source": "read-only offline account inspection"
+      },
+      "provisioning_source_finding": "Existing-account migration sets the password without normalizing the login shell; new-account creation selects /bin/bash.",
+      "interpretation": "Targeted owner-shell repair enabled authenticated UID1000 Bash access; scoped live baseline and diagnostics collection subsequently passed. The follow-up record retains remaining acceptance limits.",
+      "repair_completed": true,
+      "native_package_and_image_requalification_required": true,
+      "live_identity_and_repair_verification": "passed; authenticated SSH confirms selected UID1000 owner with /bin/bash",
+      "remaining_live_baseline_collection": "Scoped baseline collection completed; full Z4 remains pending"
+    },
+    "runtime_interventions": [
+      {
+        "kind": "tyrell-zero-owner-login-shell-repair-v1",
+        "status": "passed",
+        "scope": "Only configured UID1000 pi owner passwd shell changed from /usr/sbin/nologin to /bin/bash; native readiness and protected state metadata unchanged. Normal boot arguments restored before the change.",
+        "original_preboot_derivation_receipt_unchanged": true,
+        "provisioned_runtime_is_not_the_pristine_raw_image": true,
+        "passwords_changed": false,
+        "ssh_enablement_changed": false,
+        "evidence": {
+          "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/repair-verification.stdout.json",
+          "bytes": 944,
+          "sha256": "4d8ee3d50c6cb3a801749eeb13d4ac6de50cdf7e0515859b4b0bfb320480f92c",
+          "visibility": "private-ignored-evidence"
+        }
+      }
+    ]
+  },
+  "followup_observed_baseline_record": "research/tyrell-zero-observed-baseline-2026-11-30.json"
+}

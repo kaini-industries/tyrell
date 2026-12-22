@@ -41,9 +41,27 @@ setup until a controlled reboot; only the next boot may select native startup.
 
 Normal apply durably begins a transaction before vendor changes, then replays
 all confirmed vendor timezone/hostname/network/SSH/account actions. The vendor
-account migration journal and keyboard-guide implementation remain unchanged.
+account migration stages and journal format, and the keyboard-guide
+implementation, remain unchanged. After successful migration, the derivative
+restores `/bin/bash` on the selected UID 1000 owner and verifies the resulting
+passwd entry. pi-gen creates that owner with `--disabled-login`; setting its
+password alone leaves `/usr/sbin/nologin` in place and SSH closes immediately
+after authentication. Existing and renamed owners use the same Bash policy as
+new owners, including owners whose previous shell was another interactive
+shell. The fixed argv command targets only the selected owner; it changes no
+password, groups, sudo policy or SSH setting. A failed shell command or failed
+postcondition blocks successful account completion. The native transaction
+also rejects a non-Bash owner before its account checkpoint and readiness,
+including the Imager shortcut and completed-transaction reboot retry.
 No provisioning credentials enter the native checkpoint, native account record,
 readiness record, command arguments to this helper, or diagnostic output.
+
+This is a native package source change. The frozen November 25 package and
+splash-only activation proof do not qualify it. It requires a new native Wizard
+build and session DEB, pre-image integration/Store lifecycle qualification,
+fresh runtime capture and image activation/verification, followed by spare-card
+setup and SSH acceptance. Existing account and readiness record schemas remain
+unchanged; repairing only a provisioned owner's shell preserves those records.
 
 The November 19 vendor Wizard adds one-shot root filesystem expansion. The
 derivative retains its attempt marker and expansion helper, including the
@@ -88,6 +106,11 @@ normal completion, and check legacy-state, account, boot-latch, guide, journal,
 and reboot failures. The actual patched expansion functions are compiled with
 temporary marker paths and a fake command runner to check attempt-before-command,
 failure/replay and settings rearm without partition or service operations.
+The actual patched account functions are compiled with fake NSS, migration and
+command interfaces to exercise reused, renamed and newly created owners, shell
+command/postcondition failures and literal argv handling without host account
+changes. Transaction tests reject disabled and unexpected shells before setup
+completion and reboot retry.
 They use isolated filesystem and reboot fixtures. They do
 not qualify hardware, audio, display, network configuration or actual power
 loss behavior; the native ARM64 build and revision 3 image/spare-card acceptance

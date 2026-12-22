@@ -13,9 +13,25 @@ Both contain the retained Status `0.1.0-1`, SHA-256 `15471a8f…`; current app
 development binaries cannot replace that input in the base-system experiment.
 Z4 physical acceptance and Z5 settled-memory observations remain pending.
 
+November 30 adds the explicit `zero-nov25` reference for the November 25 export
+and opt-in software boot milestones. The older `zero` and `control` references
+and their prepared-plan bytes remain unchanged. The November reference binds
+the exact image evidence, source, manifest and hardware contract; it has no
+matched full-source control. Its observations cannot be compared against the
+older control or promoted into hardware acceptance.
+
 ## Prepare a run without contacting a device
 
 From the repository root:
+
+For the current November image:
+
+```sh
+python3 scripts/observe/records.py prepare --reference zero-nov25 \
+  --run-id nov25-idle-01 --output /private/tmp/nov25-idle-01.plan.json
+```
+
+For the retained older comparison pair only:
 
 ```sh
 python3 scripts/observe/records.py prepare --profile zero \
@@ -55,14 +71,25 @@ outside committed run plans and distributable evidence.
 After selecting a spare-card target and preparing the matched conditions, copy
 the tools and filled plan to that Linux system. Preserve the repository-relative
 layout of `scripts/observe/{collect,records}.py`,
+the selected retained evidence and hardware-contract files. Legacy plans use
 `research/tyrell-zero-image-validation.json` and
-`image/contracts/tyrell-zero-hardware.json`; plan validation reads those exact
-reference files. This does not require copying build trees or private settings.
+`image/contracts/tyrell-zero-hardware.json`. The `zero-nov25` reference uses
+`research/tyrell-zero-nov19-image-validation.json` and
+`image/contracts/tyrell-zero-hardware-nov19.json`. Plan validation verifies the
+selected exact bytes; preserve their repository-relative paths. This does not
+require copying build trees or private settings.
 Use Python 3.11 or newer. Start collection explicitly:
 
 ```sh
 python3 scripts/observe/collect.py --plan zero-idle-01.plan.json \
   --output zero-idle-01
+```
+
+For a filled November plan, boot milestones are explicitly opt-in:
+
+```sh
+python3 scripts/observe/collect.py --plan nov25-idle-01.plan.json \
+  --boot-milestones --output nov25-idle-01
 ```
 
 Use a new output directory for each attempt. The collector uses fixed read
@@ -79,12 +106,36 @@ counters, selected-process stat/PSS, and available sysfs CPU controls, thermal,
 backlight, battery/raw gauge, USB power, network and SPI statistics. Each sample
 has a bounded collection deadline; a missed deadline remains failed evidence.
 
+With `--boot-milestones`, the collector also reads the boot ID and a small
+allowlisted subset of the root-owned boot latch, and runs one fixed read-only
+system-manager property query per snapshot. The query is limited to five
+units, 32 KiB and 0.75 seconds inside the existing two-second snapshot bound.
+It cannot ask for a password, activate a unit or select arbitrary commands.
+Only fixed property names are retained; account/configuration secrets and raw
+journal output are excluded. Fixture roots never query the host manager.
+
+Software timestamps use `CLOCK_MONOTONIC`, with optional `CLOCK_BOOTTIME`
+measurement bounds. A missing unit/property, unavailable manager or later
+service invocation remains incomplete. Boot-ID or latched-session changes
+prevent a completed single-boot observation. Cancellation preserves partial
+records and bounds cleanup of the live query process group.
+
+Service/process start is not a physical first usable frame. Record screen/input
+readiness separately, with operator and timing method; boot samples explicitly
+require that record. Journal availability remains `not_collected`, not an
+inferred success. These additional commands add observation overhead and do not
+include firmware boot time or establish a battery/performance improvement.
+
 New samples include parent-measured `capture_started_seconds` and
 `capture_finished_seconds`, relative to the observation window. These bracket
 the entire snapshot call, including child startup and return. The child's
 `read_seconds` excludes that overhead and cannot bound an individual counter's
 capture time. Older bundles remain records of their original scope; missing
 capture envelopes cannot be reconstructed as measured bounds.
+
+The child's `read_seconds` covers metric reads before optional identity/boot
+work. Use the parent capture envelope and the boot observation's own clock
+bounds for the full cost of a snapshot with boot milestones enabled.
 
 Retain the complete bundle and its plan. Validate it after copying it off:
 
@@ -184,9 +235,10 @@ For the next investigation, see [H1 backlight procedure](backlight-investigation
 
 ## Automated validation
 
-Run `python3 -m unittest discover -s scripts/observe/tests -v` for the 32
+Run `python3 -m unittest discover -s scripts/observe/tests -v` for the 65
 fixture checks. They cover read/output/time bounds, missing/malformed sources,
 sysfs alias changes, PID reuse, realistic scheduling delay, cancellation, partial bundles and comparison
-rejections. Their fake roots and clocks are explicit test inputs, unavailable
+rejections, immutable named references, boot/session changes and software
+milestone validation. Their fake roots and clocks are explicit test inputs, unavailable
 as live CLI options. The required Python CI group runs these checks; no fixture
 result constitutes a physical backlight reproduction or baseline acceptance.

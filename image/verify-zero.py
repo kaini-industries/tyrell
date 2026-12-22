@@ -41,6 +41,20 @@ ACTIVATION = '/usr/share/tyrell-zero/image-activation.json'
 BASELINE = '/usr/share/tyrell-zero/base-invariants.json'
 UPDATE_POLICY = '/etc/tyrell-zero/base-update-policy.json'
 APPS_UPDATER_STATUS = '/var/lib/applaunch-updater/apps-status'
+SPLASH_CONTRACT = Path(__file__).resolve().parent / 'contracts/tyrell-zero-splash.json'
+SPLASH_POLICY = '/usr/share/tyrell-zero/splash-handoff-policy.json'
+SPLASH_UNIT = '/etc/systemd/system/fb_load.service'
+SPLASH_HELPER = '/usr/sbin/fb_load'
+SPLASH_LINK = '/etc/systemd/system/sysinit.target.wants/fb_load.service'
+SPLASH_DROPIN = '[Service]\nExecStartPre=/usr/bin/systemctl --system --no-ask-password stop fb_load.service\n'
+SPLASH_CONSUMERS = ('tyrell-zero-wizard.service', 'tyrell-zero-session.service')
+SPLASH_DROPINS = {'/etc/systemd/system/' + name + '.d/10-splash-handoff.conf': SPLASH_DROPIN
+                 for name in SPLASH_CONSUMERS}
+SYSTEMD_SEARCH = ('/etc/systemd/system.control', '/run/systemd/system.control', '/run/systemd/transient',
+                  '/run/systemd/generator.early', '/etc/systemd/system', '/etc/systemd/system.attached',
+                  '/run/systemd/system', '/run/systemd/system.attached', '/run/systemd/generator',
+                  '/usr/local/lib/systemd/system', '/usr/lib/systemd/system', '/lib/systemd/system',
+                  '/run/systemd/generator.late')
 MASKS = tuple('/etc/systemd/system/' + name for name in (
     'greetd.service', 'getty@tty1.service', 'getty@tty7.service',
     'LaunchWizard.service', 'applaunch-updater.service', 'applaunch-apps-updater.service', 'userconfig.service', 'lightdm.service',
@@ -56,7 +70,8 @@ RUNTIME = {'/usr/lib/tyrell-zero/session/state.py', '/usr/lib/tyrell-zero/sessio
            '/usr/libexec/tyrell-zero-wizard-complete', '/usr/lib/tyrell-zero/store/guard.py',
            '/usr/share/tyrell-zero/store-policy.json', '/usr/share/tyrell-zero/store-catalog.json'}
 NATIVE_FILES = {*ASSETS.values(), *RUNTIME, INTEGRATION, QUALIFICATION, ACTIVATION, BASELINE,
-                '/usr/share/tyrell-zero/source-pre-image-qualification.json'}
+                '/usr/share/tyrell-zero/source-pre-image-qualification.json', SPLASH_POLICY,
+                SPLASH_UNIT, SPLASH_HELPER, *SPLASH_DROPINS}
 MODULES = ['bq27xxx_battery', 'bq27xxx_battery_i2c', 'm5ioe1', 'tca8418_keypad_m5stack',
            'es8389_m5stack', 'pwm_bl_m5stack', 'st7789v_m5stack', 'cardputerzero-audio',
            'gpio-forwarder', 'powerfail_suo', 'panel-mipi-dbi-m', 'simple-amplifier']
@@ -470,6 +485,8 @@ def verify_root(root, metadata, locks, owner=0):
         input_root = Path(locks).parent if not isinstance(locks, dict) else paths['tyrell-zero-apt.json'].parent.parent
         profile_path = input_root / 'image/profiles/tyrell-zero.json'
         profile = load_json(profile_path)
+        require('bsp_variant' not in expected and 'bsp_variant' not in profile,
+                'unqualified BSP variant requires independent variant verification')
         check('profile_identity', profile.get('id') == PROFILE and profile.get('architecture') == 'arm64'
               and profile.get('profile_version') == 2 and profile.get('release') == 'trixie' and profile.get('stages') == STAGES
               and profile.get('integration_stage') == 'stage2/99-tyrell')
@@ -717,7 +734,72 @@ def verify_pam_session(image, configurations, check):
     return sorted(visited)
 
 
+def splash_policy():
+    """Independently validate the fixed, source-bound image policy contract."""
+    value = load_json(SPLASH_CONTRACT)
+    require(set(value) == {'schema', 'id', 'bsp_commit', 'kernel_release', 'files', 'links', 'consumer_dropins'}
+            and type(value['schema']) is int and value['schema'] == 1
+            and value['id'] == 'tyrell-zero-splash-handoff'
+            and value['bsp_commit'] == 'a3fd3e83c0247e16e194e7e40f7fc1f5be933dd4'
+            and value['kernel_release'] == KERNEL and value['consumer_dropins'] == SPLASH_DROPINS
+            and isinstance(value['files'], dict) and set(value['files']) == {SPLASH_UNIT, SPLASH_HELPER}
+            and isinstance(value['links'], dict) and set(value['links']) == {SPLASH_LINK},
+            'unsupported splash handoff policy')
+    for name, record in value['files'].items():
+        require(isinstance(record, dict) and set(record) == {'type', 'uid', 'gid', 'mode', 'bytes', 'sha256'}
+                and record['type'] == 'file' and type(record['uid']) is int and record['uid'] == 0
+                and type(record['gid']) is int and record['gid'] == 0
+                and type(record['mode']) is int and record['mode'] == (0o755 if name == SPLASH_HELPER else 0o644)
+                and type(record['bytes']) is int and 0 < record['bytes'] <= 1024 * 1024
+                and isinstance(record['sha256'], str) and DIGEST.fullmatch(record['sha256']),
+                'invalid splash handoff file policy')
+    require(json.dumps(value['links'][SPLASH_LINK], sort_keys=True)
+            == json.dumps(dict(type='symlink', uid=0, gid=0, mode=0o777, target='../fb_load.service'), sort_keys=True),
+            'invalid splash enablement policy')
+    return value, digest(SPLASH_CONTRACT)
+
+
+def verify_splash(image, check):
+    policy, policy_sha = splash_policy()
+    names = set(policy['files']) | set(policy['links']) | set(SPLASH_DROPINS) | {SPLASH_POLICY}
+    for path, record in {**policy['files'], **policy['links']}.items():
+        image.path(path, follow=False, trusted=True, parent_aliases=False)
+        check('splash_handoff_identity_' + path,
+              image.identity(path) == {key: value for key, value in record.items() if key != 'bytes'})
+        if 'bytes' in record:
+            check('splash_handoff_size_' + path, image.secure(path).stat().st_size == record['bytes'])
+    with image.secure(SPLASH_HELPER, executable=True).open('rb') as stream:
+        header = stream.read(20)
+    check('splash_handoff_arm64_helper', header[:6] == b'\x7fELF\x02\x01' and header[18:20] == b'\xb7\x00')
+    for prefix in SYSTEMD_SEARCH:
+        for generic in ('service.d', 'tyrell-.service.d', 'tyrell-zero-.service.d'):
+            check('no_splash_generic_dropin_' + prefix + '/' + generic, not image.exists(prefix + '/' + generic))
+        for name in (*SPLASH_CONSUMERS, 'fb_load.service'):
+            unit = prefix + '/' + name
+            if (name == 'fb_load.service' and unit != SPLASH_UNIT
+                    or name in SPLASH_CONSUMERS and prefix not in {'/usr/lib/systemd/system', '/lib/systemd/system'}):
+                check('no_splash_unit_override_' + unit, not image.exists(unit))
+            directory = unit + '.d'
+            selected = directory + '/10-splash-handoff.conf'
+            allowed = selected in SPLASH_DROPINS
+            check('no_native_unit_dropin_' + directory,
+                  (allowed and image.exists(directory)
+                   and image.identity(directory)['type'] == 'directory'
+                   and {item.name for item in image.path(directory).iterdir()} == {'10-splash-handoff.conf'})
+                  or not allowed and not image.exists(directory))
+            if allowed:
+                check('splash_handoff_dropin_' + selected,
+                      image.identity(selected) == dict(type='file', mode=0o644, uid=image.owner,
+                          gid=policy['files'][SPLASH_UNIT]['gid'], sha256=hashlib.sha256(SPLASH_DROPIN.encode()).hexdigest()))
+    installed = json.dumps(policy, sort_keys=True, indent=2).encode() + b'\n'
+    check('splash_handoff_installed_policy', image.read(SPLASH_POLICY) == installed
+          and image.identity(SPLASH_POLICY) == dict(type='file', mode=0o644, uid=image.owner,
+              gid=policy['files'][SPLASH_UNIT]['gid'], sha256=hashlib.sha256(installed).hexdigest()))
+    return names, policy_sha
+
+
 def verify_activation(image, compat, metadata, actual, check):
+    splash_files, splash_sha = verify_splash(image, check)
     for path in MASKS:
         check('mask_' + path, image.path(path, False).is_symlink()
               and os.readlink(image.path(path, False)) == '/dev/null')
@@ -786,7 +868,7 @@ def verify_activation(image, compat, metadata, actual, check):
     for name, contract in unit_contracts.items():
         for prefix in ('/etc/systemd/system/', '/usr/lib/systemd/system/'):
             check('no_native_unit_dropin_' + prefix + name,
-                  not image.exists(prefix + name + '.d'))
+                  not image.exists(prefix + name + '.d') or prefix == '/etc/systemd/system/' and name in SPLASH_CONSUMERS)
         check('no_native_unit_override_' + name,
               not image.exists('/etc/systemd/system/' + name))
         unit = configparser.ConfigParser(interpolation=None, delimiters=('=',))
@@ -815,6 +897,7 @@ def verify_activation(image, compat, metadata, actual, check):
           '/etc/systemd/system/multi-user.target.wants/tyrell-zero.target',
           '/etc/systemd/logind.conf.d/90-tyrell-zero.conf', '/etc/pam.d/greetd',
           '/etc/tyrell-zero/power-policy.json', *MASKS, *RUNTIME}.issubset(files))
+    check('splash_handoff_store_protection', splash_files.issubset(files))
     for path, identity in files.items():
         if isinstance(identity, dict):
             check('store_baseline_link_' + path, set(identity) == {'symlink'}
@@ -851,7 +934,7 @@ def verify_activation(image, compat, metadata, actual, check):
     check('session_assets_bound', integration.get('assets') == qualification.get('assets') == compat['assets'])
     runtime = integration.get('runtime_files', {})
     check('session_runtime_bound', runtime == qualification.get('runtime_files') and RUNTIME.issubset(runtime)
-          and BASELINE in runtime)
+          and BASELINE in runtime and SPLASH_POLICY in runtime)
     for path, checksum in runtime.items():
         check('session_runtime_' + path, digest(image.secure(path, parent_aliases=False)) == checksum)
     activation = image.json(ACTIVATION)
@@ -864,11 +947,13 @@ def verify_activation(image, compat, metadata, actual, check):
     check('activation_stages', activation.get('stages') == STAGES)
     check('activation_source_qualification', activation.get('source_qualification_sha256')
           == compat['source_qualification_sha256'])
+    check('activation_splash_policy', activation.get('splash_handoff_policy_sha256') == splash_sha)
     entries = activation.get('files', {})
     check('activation_required_files', isinstance(entries, dict) and {BASELINE, INTEGRATION, QUALIFICATION,
           UPDATE_POLICY, APPS_UPDATER_STATUS,
           '/etc/tyrell-zero/power-policy.json', '/etc/pam.d/greetd', *MASKS}.issubset(entries)
           and ACTIVATION not in entries)
+    check('activation_splash_file_closure', splash_files.issubset(entries))
     for path, identity in entries.items():
         check('activation_file_' + path, same_identity(image, path, image.identity(path), identity))
     check('power_selection', image.json('/etc/tyrell-zero/power-policy.json') == {'schema': 1, 'preset': 'baseline'})

@@ -1,0 +1,555 @@
+#!/usr/bin/python3
+"""Bounded, explicit development evidence. Never controls devices or services."""
+import argparse
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import hashlib
+import fcntl
+import io
+import itertools
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import signal
+import stat
+import subprocess
+import sys
+import tarfile
+import time
+import uuid
+
+LOG_ROOT = Path('/var/log/tyrell-zero-development')
+SNAPSHOT_BYTES = 2 * 1024 * 1024
+SNAPSHOT_SECONDS = 12.0
+STORAGE_BYTES = 64 * 1024 * 1024
+BUNDLE_INPUT_BYTES = 8 * 1024 * 1024
+BUNDLE_BYTES = 10 * 1024 * 1024
+MAX_SNAPSHOTS = 16
+MAX_BUNDLES = 3
+MAX_PIDS = 512
+MAX_FDS = 64
+BOOT_TIMES = (45.0, 105.0)
+UNITS = ('tyrell-zero-boot-state.service', 'cardputerzero-diskid.service',
+         'systemd-user-sessions.service', 'tyrell-zero-wizard.service',
+         'tyrell-zero-session.service', 'fb_load.service',
+         'systemd-firstboot.service', 'rpi-resize.service', 'ssh.service')
+PROPERTIES = ('Id', 'LoadState', 'ActiveState', 'SubState', 'Result', 'ConditionResult',
+              'MainPID', 'ExecMainCode', 'ExecMainStatus', 'InvocationID',
+              'InactiveExitTimestampMonotonic', 'ExecMainStartTimestampMonotonic',
+              'ExecMainExitTimestampMonotonic', 'ActiveEnterTimestampMonotonic')
+KNOWN_EXE = {'fb_load', 'LaunchWizard', 'M5CardputerZero-Keyboard-Guide',
+             'M5CardputerZero-APPLaunch', 'greetd', 'tyrell-zero-session-recovery',
+             'tyrell-zero-session', 'tyrell-status'}
+DISPLAY_FD = re.compile(r'/dev/(?:fb[0-9]+|fb_lcd|dri/(?:card|renderD)[0-9]+)\Z')
+BOOT_ID = re.compile(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\Z')
+FILE_NAME = re.compile(r'(snapshot|support)-[a-f0-9]{32}-[0-9TZ]{16,30}-[a-f0-9]{8}\.(json|tar\.gz)\Z')
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C.UTF-8',
+       'SYSTEMD_COLORS': '0', 'SYSTEMD_PAGER': ''}
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, ensure_ascii=True, separators=(',', ':')) + '\n').encode()
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def clock():
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
+def read_file(root, name, limit=16384):
+    """No-follow regular-file reads; sysfs aliases stay inside sys/devices."""
+    path = root / name.lstrip('/')
+    try:
+        relative = path.relative_to(root)
+        require('..' not in relative.parts, 'unsafe input path')
+        if name.startswith('/sys/'):
+            path = path.resolve(strict=True)
+            path.relative_to(root / 'sys/devices')
+            relative = path.relative_to(root)
+        fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            for part in relative.parts[:-1]:
+                child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+                os.close(fd)
+                fd = child
+            source = os.open(relative.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+        finally:
+            os.close(fd)
+        with os.fdopen(source, 'rb') as stream:
+            info = os.fstat(stream.fileno())
+            require(stat.S_ISREG(info.st_mode), 'input is not a regular file')
+            data = stream.read(limit + 1)
+        if len(data) > limit:
+            return {'status': 'oversized', 'limit_bytes': limit}
+        return {'status': 'ok', 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+                'text': data.decode('utf-8', errors='replace')}
+    except FileNotFoundError:
+        return {'status': 'missing'}
+    except PermissionError:
+        return {'status': 'denied'}
+    except (OSError, ValueError, RuntimeError) as error:
+        return {'status': 'unavailable', 'error': type(error).__name__}
+
+
+def run_command(argv, *, seconds, limit, group=True):
+    """Fixed argv only. Kill the whole child group on a limit or cancellation."""
+    started = time.monotonic()
+    result = {'argv': list(argv), 'status': 'not-started', 'exit_code': None}
+    process = None
+    output = bytearray()
+    try:
+        process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, env=ENV, close_fds=True,
+                                   start_new_session=group)
+        os.set_blocking(process.stdout.fileno(), False)
+        result['status'] = 'collected'
+        with selectors.DefaultSelector() as selector:
+            selector.register(process.stdout, selectors.EVENT_READ)
+            done = False
+            while not done:
+                remaining = seconds - (time.monotonic() - started)
+                if remaining <= 0:
+                    result['status'] = 'deadline'
+                    break
+                for key, _ in selector.select(min(remaining, 0.1)):
+                    data = os.read(key.fd, min(65536, limit - len(output) + 1))
+                    if not data:
+                        done = True
+                        break
+                    available = limit - len(output)
+                    output.extend(data[:available])
+                    if len(data) > available:
+                        result['status'] = 'truncated'
+                        done = True
+                        break
+        if result['status'] != 'collected':
+            if group:
+                os.killpg(process.pid, signal.SIGTERM)
+            else:
+                process.terminate()
+        try:
+            result['exit_code'] = process.wait(timeout=0.2)
+        except subprocess.TimeoutExpired:
+            if group:
+                os.killpg(process.pid, signal.SIGKILL)
+            else:
+                process.kill()
+            result['exit_code'] = process.wait(timeout=1)
+        if result['status'] == 'collected' and result['exit_code'] != 0:
+            result['status'] = 'command-failed'
+    except OSError as error:
+        result.update(status='unavailable', error=type(error).__name__)
+    finally:
+        if process is not None:
+            # A child may have exited while a grandchild retains its stdout.
+            try:
+                if group:
+                    os.killpg(process.pid, signal.SIGKILL)
+                elif process.poll() is None:
+                    process.kill()
+            except ProcessLookupError:
+                pass
+            if process.poll() is None:
+                process.wait(timeout=1)
+            if process.stdout:
+                process.stdout.close()
+    result.update(bytes=len(output), text=output.decode('utf-8', errors='replace'),
+                  elapsed_seconds=round(time.monotonic() - started, 4))
+    return result
+
+
+def bounded_snapshot():
+    """A disposable worker bounds file/sysfs reads as well as child commands."""
+    result = run_command([sys.executable, str(Path(__file__).resolve()), '--snapshot-worker'],
+                         seconds=SNAPSHOT_SECONDS, limit=SNAPSHOT_BYTES - 4096)
+    if result['status'] == 'collected' and result['exit_code'] == 0:
+        try:
+            value = json.loads(result['text'])
+            require(value.get('kind') == 'tyrell-zero-development-snapshot' and value.get('schema') == 1,
+                    'invalid worker record')
+            value['worker'] = {key: result[key] for key in ('status', 'exit_code', 'elapsed_seconds')}
+            return value
+        except (ValueError, RuntimeError, AttributeError):
+            result['status'] = 'invalid-worker-record'
+    return {'schema': 1, 'kind': 'tyrell-zero-development-snapshot',
+            'recorded_utc': datetime.now(timezone.utc).isoformat(), 'hardware_qualified': False,
+            'files': {'/proc/sys/kernel/random/boot_id': read_file(Path('/'), '/proc/sys/kernel/random/boot_id')},
+            'worker': {key: result.get(key) for key in ('status', 'exit_code', 'elapsed_seconds', 'bytes')},
+            'collection_incomplete': True}
+
+
+def display_owners(root=Path('/'), *, seconds=0.75):
+    """Records only display-device FD matches and known applications, never argv/env."""
+    started = time.monotonic()
+    rows = []
+    result = {'status': 'ok', 'processes': rows, 'pid_limit': MAX_PIDS, 'fd_limit_per_pid': MAX_FDS}
+    try:
+        with os.scandir(root / 'proc') as entries:
+            pids = list(itertools.islice((entry.name for entry in entries if entry.name.isdigit()), MAX_PIDS + 1))
+        if len(pids) > MAX_PIDS:
+            result['status'] = 'truncated'
+        for pid in pids[:MAX_PIDS]:
+            if time.monotonic() - started >= seconds:
+                result['status'] = 'deadline'
+                break
+            base = root / 'proc' / pid
+            try:
+                executable = os.readlink(base / 'exe')
+                known = Path(executable.removesuffix(' (deleted)')).name in KNOWN_EXE
+                matches = []
+                with os.scandir(base / 'fd') as entries:
+                    descriptors = list(itertools.islice(entries, MAX_FDS + 1))
+                for descriptor in descriptors[:MAX_FDS]:
+                    if time.monotonic() - started >= seconds:
+                        result['status'] = 'deadline'
+                        break
+                    try:
+                        target = os.readlink(descriptor.path)
+                    except OSError:
+                        continue
+                    if DISPLAY_FD.fullmatch(target.removesuffix(' (deleted)')):
+                        matches.append({'fd': descriptor.name, 'device': target})
+                if not (known or matches):
+                    continue
+                status = read_file(root, '/proc/' + pid + '/status', 32768)
+                fields = {}
+                if status['status'] == 'ok':
+                    for line in status['text'].splitlines():
+                        key, _, value = line.partition(':')
+                        if key in ('Name', 'State', 'Uid', 'Gid', 'Groups'):
+                            fields[key] = value.strip()
+                rows.append({'pid': int(pid), 'exe': executable, 'status_fields': fields,
+                             'display_fds': matches, 'fds_truncated': len(descriptors) > MAX_FDS})
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+            except PermissionError:
+                result['permission_denied'] = True
+            except OSError:
+                result['read_errors'] = result.get('read_errors', 0) + 1
+    except OSError as error:
+        result.update(status='unavailable', error=type(error).__name__)
+    return result
+
+
+def owner_shell(root=Path('/')):
+    """Classify only UID 1000's shell; never retain passwd records or names."""
+    source = read_file(root, '/etc/passwd', 256 * 1024)
+    if source['status'] != 'ok':
+        return {'status': source['status'], 'uid': 1000}
+    owners = []
+    for line in source['text'].splitlines():
+        fields = line.split(':')
+        if len(fields) >= 3 and fields[2] == '1000':
+            if len(fields) != 7:
+                return {'status': 'invalid-owner-entry', 'uid': 1000}
+            owners.append(fields[6])
+    if len(owners) != 1:
+        return {'status': 'missing' if not owners else 'ambiguous', 'uid': 1000}
+    shell = owners[0]
+    known = {'/bin/bash', '/usr/bin/bash', '/usr/sbin/nologin', '/sbin/nologin',
+             '/bin/false', '/usr/bin/false'}
+    return {'status': 'ok', 'uid': 1000, 'shell': shell if shell in known else 'other',
+            'matches_project_shell': shell == '/bin/bash',
+            'login_disabled': shell in known - {'/bin/bash', '/usr/bin/bash'} if shell in known else None}
+
+
+def snapshot(*, root=Path('/'), runner=run_command):
+    begin = time.monotonic()
+    result = {'schema': 1, 'kind': 'tyrell-zero-development-snapshot',
+              'recorded_utc': datetime.now(timezone.utc).isoformat(),
+              'monotonic_seconds': begin, 'boottime_seconds': clock(),
+              'collector_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+              'hardware_qualified': False, 'files': {}, 'commands': {}}
+    files = result['files']
+    for name in ('/proc/sys/kernel/random/boot_id', '/proc/uptime', '/proc/sys/kernel/osrelease',
+                 '/proc/meminfo', '/proc/pressure/memory', '/proc/pressure/io',
+                 '/sys/class/tty/tty0/active', '/sys/class/vtconsole/vtcon0/name',
+                 '/sys/class/vtconsole/vtcon0/bind',
+                 '/run/tyrell-zero/boot-state.json', '/etc/tyrell-diagnostic.json'):
+        files[name] = read_file(root, name)
+    files['/etc/tyrell-image.json'] = read_file(root, '/etc/tyrell-image.json', 1024 * 1024)
+    result['setup_markers'] = {}
+    for name in ('/run/tyrell-zero/setup', '/run/tyrell-zero/native-ready', '/run/tyrell-zero/recovery',
+                 '/var/lib/LaunchWizard/run-oobe', '/var/lib/LaunchWizard/run-keyboard-guide',
+                 '/var/lib/LaunchWizard/rootfs-expansion-attempted', '/var/lib/cardputerzero/diskid-randomized'):
+        record = read_file(root, name, 16384)
+        result['setup_markers'][name] = {key: value for key, value in record.items() if key != 'text'}
+    result['display'] = {}
+    for name in ('/dev/fb0', '/dev/fb_lcd', '/dev/dri/card0', '/dev/dri/card1'):
+        try:
+            value = (root / name.lstrip('/')).lstat()
+            result['display'][name] = {'status': 'present', 'mode': oct(stat.S_IMODE(value.st_mode)),
+                                     'uid': value.st_uid, 'gid': value.st_gid,
+                                     'symlink_target': os.readlink(root / name.lstrip('/')) if stat.S_ISLNK(value.st_mode) else None}
+        except FileNotFoundError:
+            result['display'][name] = {'status': 'missing'}
+        except OSError as error:
+            result['display'][name] = {'status': 'unavailable', 'error': type(error).__name__}
+    for label, directory, names in [('framebuffer', 'sys/class/graphics', ('name', 'virtual_size', 'bits_per_pixel', 'stride', 'blank')),
+                                     ('backlight', 'sys/class/backlight', ('brightness', 'actual_brightness', 'max_brightness', 'bl_power')),
+                                     ('drm', 'sys/class/drm', ('status', 'enabled', 'modes'))]:
+        group = {}
+        try:
+            with os.scandir(root / directory) as entries:
+                members = list(itertools.islice(entries, 17))
+            for entry in members[:16]:
+                if re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}', entry.name):
+                    group[entry.name] = {name: read_file(root, '/' + directory + '/' + entry.name + '/' + name, 4096) for name in names}
+            if len(members) > 16:
+                group['_status'] = 'truncated'
+        except OSError as error:
+            group['_status'] = type(error).__name__
+        result['display'][label] = group
+    result['display_owners'] = display_owners(root)
+    result['owner_shell'] = owner_shell(root)
+    try:
+        usage = os.statvfs(root)
+        result['root_capacity'] = {'bytes': usage.f_blocks * usage.f_frsize, 'available_bytes': usage.f_bavail * usage.f_frsize}
+    except OSError as error:
+        result['root_capacity'] = {'status': 'unavailable', 'error': type(error).__name__}
+    journal_units = [item for unit in UNITS for item in ('--unit', unit)]
+    commands = (
+        ('services', ['/usr/bin/systemctl', '--system', '--no-pager', '--no-ask-password', 'show', '--all', '--property=' + ','.join(PROPERTIES), *UNITS], 2.0, 65536),
+        ('journal_units', ['/usr/bin/journalctl', '--boot=0', '--no-pager', '--output=short-monotonic', '--lines=500', *journal_units], 3.0, 262144),
+        ('kernel_warnings', ['/usr/bin/journalctl', '--boot=0', '--dmesg', '--priority=warning', '--no-pager', '--output=short-monotonic', '--lines=300'], 2.0, 131072),
+        ('package_versions', ['/usr/bin/dpkg-query', '-W', '-f=${binary:Package}\t${Version}\n', 'applaunch', 'tyrell-status', 'tyrell-zero-session', 'tyrell-zero-store', 'tyrell-zero-power-policy'], 1.0, 16384),
+        ('root_mount', ['/usr/bin/findmnt', '--json', '--target', '/', '--output', 'TARGET,SOURCE,FSTYPE,OPTIONS'], 1.0, 16384),
+    )
+    for label, argv, seconds, limit in commands:
+        remaining = SNAPSHOT_SECONDS - (time.monotonic() - begin)
+        if remaining <= 0:
+            result['commands'][label] = {'status': 'snapshot-deadline'}
+        elif root != Path('/'):
+            # Fixture roots never query the host manager or journal by accident.
+            result['commands'][label] = {'status': 'fixture-root-not-collected'}
+        else:
+            result['commands'][label] = runner(argv, seconds=min(seconds, remaining), limit=limit)
+    result['boot_id_end'] = read_file(root, '/proc/sys/kernel/random/boot_id')
+    result['single_boot'] = files['/proc/sys/kernel/random/boot_id'].get('status') == 'ok' and result['boot_id_end'] == files['/proc/sys/kernel/random/boot_id']
+    result['elapsed_seconds'] = round(time.monotonic() - begin, 4)
+    require(len(encoded(result)) <= SNAPSHOT_BYTES, 'snapshot serialization exceeds budget')
+    return result
+
+
+class Storage:
+    """Dedicated root-private directory, fixed filenames and bounded retention."""
+    def __init__(self, root=LOG_ROOT, *, uid=0, boundary=Path('/')):
+        self.root = Path(root)
+        self.uid = uid
+        require(self.root.is_absolute() and self.root == self.root.resolve(), 'canonical log directory required')
+        boundary = Path(boundary)
+        self.root.relative_to(boundary)
+        current = boundary
+        for part in self.root.relative_to(boundary).parts:
+            current /= part
+            if not os.path.lexists(current):
+                require(current == self.root, 'missing trusted log parent')
+                current.mkdir(mode=0o700)
+            info = current.lstat()
+            require(stat.S_ISDIR(info.st_mode) and not stat.S_ISLNK(info.st_mode)
+                    and info.st_uid == uid and not info.st_mode & 0o022, 'unsafe log directory')
+        info = self.root.lstat()
+        require(stat.S_IMODE(info.st_mode) == 0o700, 'log directory must be0700')
+        self.fd = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        self.locked = False
+
+    def close(self):
+        os.close(self.fd)
+
+    @contextmanager
+    def transaction(self, seconds=3.0):
+        """Serialize publication/retention; never held during collection or sleeps."""
+        require(not self.locked, 'nested diagnostic transaction')
+        deadline = time.monotonic() + seconds
+        while True:
+            try:
+                fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                require(time.monotonic() < deadline, 'diagnostic store is busy')
+                time.sleep(min(0.02, max(0, deadline - time.monotonic())))
+        self.locked = True
+        try:
+            # A killed writer may leave only its uncommitted reserved filename.
+            partials = []
+            with os.scandir(self.fd) as entries:
+                for entry in itertools.islice(entries, 73):
+                    if re.fullmatch(r'\.partial-[a-f0-9]{32}', entry.name):
+                        info = os.stat(entry.name, dir_fd=self.fd, follow_symlinks=False)
+                        require(len(partials) < 8 and stat.S_ISREG(info.st_mode) and info.st_uid == self.uid
+                                and info.st_nlink == 1 and stat.S_IMODE(info.st_mode) == 0o600
+                                and info.st_size <= BUNDLE_BYTES, 'unsafe interrupted diagnostic output')
+                        partials.append(entry.name)
+            for name in partials:
+                os.unlink(name, dir_fd=self.fd)
+            yield
+        finally:
+            self.locked = False
+            fcntl.flock(self.fd, fcntl.LOCK_UN)
+
+    @contextmanager
+    def atomic_file(self, name):
+        require(self.locked and valid_name(name), 'locked output publication required')
+        temporary = '.partial-' + uuid.uuid4().hex
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=self.fd)
+        try:
+            with os.fdopen(fd, 'wb') as stream:
+                yield stream
+                stream.flush(); os.fsync(stream.fileno())
+            try:
+                os.stat(name, dir_fd=self.fd, follow_symlinks=False)
+            except FileNotFoundError:
+                pass
+            else:
+                raise RuntimeError('preserving existing diagnostic output')
+            os.rename(temporary, name, src_dir_fd=self.fd, dst_dir_fd=self.fd)
+            os.fsync(self.fd)
+        finally:
+            try:
+                os.unlink(temporary, dir_fd=self.fd)
+            except FileNotFoundError:
+                pass
+
+    def inventory(self):
+        require(self.locked, 'locked diagnostic inventory required')
+        rows = []
+        with os.scandir(self.fd) as entries:
+            for entry in itertools.islice(entries, 65):
+                require(len(rows) < 64 and valid_name(entry.name), 'unexpected log directory entry')
+                info = os.stat(entry.name, dir_fd=self.fd, follow_symlinks=False)
+                require(stat.S_ISREG(info.st_mode) and info.st_uid == self.uid and info.st_nlink == 1
+                        and stat.S_IMODE(info.st_mode) == 0o600, 'unsafe diagnostic log file')
+                ceiling = SNAPSHOT_BYTES if entry.name.startswith('snapshot-') else BUNDLE_BYTES
+                require(info.st_size <= ceiling, 'diagnostic file exceeds size budget')
+                rows.append((entry.name, info.st_size))
+        return sorted(rows, key=lambda row: (row[0].split('-')[2], row[0]))
+
+    def reserve(self, incoming, kind):
+        require(self.locked and kind in ('snapshot', 'support'), 'locked diagnostic reservation required')
+        rows = self.inventory()
+        snapshots = [row for row in rows if row[0].startswith('snapshot-')]
+        bundles = [row for row in rows if row[0].startswith('support-')]
+        removed = set()
+        for group, count in ((snapshots, MAX_SNAPSHOTS - (kind == 'snapshot')),
+                             (bundles, MAX_BUNDLES - (kind == 'support'))):
+            while len(group) > count:
+                removed.add(group.pop(0)[0])
+        remaining = [row for row in rows if row[0] not in removed]
+        while sum(size for _, size in remaining) + incoming > STORAGE_BYTES:
+            require(remaining, 'incoming diagnostic exceeds storage budget')
+            name, _ = remaining.pop(0)
+            removed.add(name)
+        for name in removed:
+            os.unlink(name, dir_fd=self.fd)
+
+    def read(self, name, limit):
+        require(self.locked and valid_name(name), 'locked diagnostic input required')
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=self.fd)
+        with os.fdopen(fd, 'rb') as source:
+            info = os.fstat(source.fileno())
+            require(stat.S_ISREG(info.st_mode) and info.st_uid == self.uid and info.st_nlink == 1
+                    and stat.S_IMODE(info.st_mode) == 0o600, 'unsafe archive source')
+            data = source.read(limit + 1)
+        require(len(data) <= limit, 'archive input exceeds budget')
+        return data
+
+
+def valid_name(name):
+    match = FILE_NAME.fullmatch(name)
+    return bool(match and ((match[1] == 'snapshot' and match[2] == 'json') or
+                           (match[1] == 'support' and match[2] == 'tar.gz')))
+
+
+def filename(kind, boot_id):
+    require(BOOT_ID.fullmatch(boot_id), 'valid boot ID unavailable')
+    suffix = 'json' if kind == 'snapshot' else 'tar.gz'
+    return kind + '-' + boot_id.replace('-', '') + '-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ') + '-' + uuid.uuid4().hex[:8] + '.' + suffix
+
+
+def save_snapshot(store, value):
+    boot = value['files']['/proc/sys/kernel/random/boot_id']
+    require(boot.get('status') == 'ok', 'boot ID evidence unavailable')
+    name = filename('snapshot', boot['text'].strip())
+    data = encoded(value)
+    require(len(data) <= SNAPSHOT_BYTES, 'snapshot exceeds budget')
+    with store.transaction():
+        store.reserve(len(data), 'snapshot')
+        with store.atomic_file(name) as output:
+            output.write(data)
+    return name
+
+
+def make_bundle(store, boot_id):
+    with store.transaction():
+        store.reserve(BUNDLE_BYTES, 'support')
+        selected = []
+        total = 0
+        for member_name, size in reversed(store.inventory()):
+            if not member_name.startswith('snapshot-') or total + size > BUNDLE_INPUT_BYTES:
+                continue
+            data = store.read(member_name, SNAPSHOT_BYTES)
+            value = json.loads(data)
+            require(isinstance(value, dict) and value.get('schema') == 1
+                    and value.get('kind') == 'tyrell-zero-development-snapshot', 'invalid retained snapshot JSON')
+            selected.append((member_name, data))
+            total += len(data)
+        require(selected, 'no diagnostic snapshots available')
+        index = encoded({'schema': 1, 'kind': 'tyrell-zero-development-support-bundle',
+                         'hardware_qualified': False, 'source_bytes': total,
+                         'members': [{'name': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()} for name, data in selected]})
+        name = filename('support', boot_id)
+        with store.atomic_file(name) as output:
+            with tarfile.open(fileobj=output, mode='w:gz', format=tarfile.PAX_FORMAT) as archive:
+                for member_name, data in [('manifest.json', index), *selected]:
+                    member = tarfile.TarInfo(member_name)
+                    member.size = len(data); member.mode = 0o600; member.uid = member.gid = 0
+                    archive.addfile(member, io.BytesIO(data))
+            require(output.tell() <= BUNDLE_BYTES, 'compressed bundle exceeds budget')
+    return name
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('action', choices=('boot', 'snapshot', 'bundle'), nargs='?')
+    parser.add_argument('--snapshot-worker', action='store_true', help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    require(sys.platform == 'linux', 'Linux is required')
+    require(os.geteuid() == 0, 'Use existing administrator access: sudo tyrell-diagnostics ' + str(args.action or 'snapshot'))
+    if args.snapshot_worker:
+        require(args.action is None, 'worker mode takes no action')
+        value = snapshot(runner=lambda argv, **limits: run_command(argv, group=False, **limits))
+        sys.stdout.buffer.write(encoded(value))
+        return
+    require(args.action is not None, 'choose boot, snapshot or bundle')
+    os.umask(0o077)
+    store = Storage()
+    try:
+        if args.action == 'boot':
+            for target in BOOT_TIMES:
+                remaining = target - clock()
+                if remaining > 0:
+                    time.sleep(remaining)
+                name = save_snapshot(store, bounded_snapshot())
+                print(json.dumps({'snapshot': str(LOG_ROOT / name)}), flush=True)
+        else:
+            value = bounded_snapshot()
+            name = save_snapshot(store, value)
+            if args.action == 'bundle':
+                name = make_bundle(store, value['files']['/proc/sys/kernel/random/boot_id']['text'].strip())
+            print(json.dumps({'output': str(LOG_ROOT / name), 'hardware_qualified': False}))
+    finally:
+        store.close()
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, RuntimeError, ValueError) as error:
+        print('tyrell-diagnostics: ' + str(error), file=sys.stderr)
+        raise SystemExit(1)

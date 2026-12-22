@@ -8,6 +8,8 @@ import sys
 import tempfile
 import unittest
 import socket
+import copy
+import stat
 from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[2]
@@ -28,7 +30,7 @@ class ActivationTests(unittest.TestCase):
         self.root.mkdir()
         self.owner = os.getuid()
         self.packages = {"applaunch": "0.6.111", "greetd": "0.10.3-4",
-                         "tyrell-zero-session": "0.3.1-1", "tyrell-zero-store": "0.1.1-1",
+                         "tyrell-zero-session": "0.3.2-1", "tyrell-zero-store": "0.1.1-1",
                          "tyrell-zero-power-policy": "0.1.0-1", "tyrell-status": "0.1.0-1"}
         self.put("/var/lib/dpkg/status", "fixture Debian database\n")
         self.put("/var/lib/dpkg/diversions", activation.STORE.PUBLIC + "\n" + activation.STORE.ORIGINAL + "\ntyrell-zero-store\n")
@@ -44,6 +46,23 @@ class ActivationTests(unittest.TestCase):
         self.put("/usr/share/tyrell-zero/profile/logind.conf", "[Login]\nNAutoVTs=0\nReserveVT=0\n")
         for unit in activation.SERVICE_FILES:
             self.put("/usr/lib/systemd/system/" + unit, "[Unit]\nDescription=Fixture unit\n")
+        # Fixture-only identities replace real BSP bytes; this never qualifies
+        # the synthetic helper as an image or native executable.
+        self.read_splash_policy = activation.splash_policy
+        self.splash = copy.deepcopy(self.read_splash_policy()[0])
+        self.put(activation.SPLASH_UNIT, "[Service]\nExecStart=/usr/sbin/fb_load --keep-open\n")
+        self.put(activation.SPLASH_HELPER, b'\x7fELF\x02\x01' + b'\0' * 12 + b'\xb7\0', 0o755)
+        splash_link = self.root / activation.SPLASH_LINK.lstrip('/')
+        splash_link.parent.mkdir(parents=True, exist_ok=True);splash_link.symlink_to('../fb_load.service')
+        for name, row in self.splash['files'].items():
+            info = (self.root / name.lstrip('/')).stat()
+            row.update(uid=self.owner, gid=info.st_gid, bytes=info.st_size, sha256=self.sha(name))
+        self.splash['links'][activation.SPLASH_LINK].update(uid=self.owner, gid=splash_link.lstat().st_gid,
+                                                          mode=stat.S_IMODE(splash_link.lstat().st_mode))
+        self.splash_bytes = (json.dumps(self.splash, sort_keys=True, indent=2) + '\n').encode()
+        self.splash_sha = hashlib.sha256(self.splash_bytes).hexdigest()
+        patched = patch.object(activation, 'splash_policy', return_value=(self.splash, self.splash_sha, self.splash_bytes))
+        patched.start();self.addCleanup(patched.stop)
         self.put("/usr/lib/systemd/system/multi-user.target", "[Unit]\nDescription=Multi user\n")
         assets = {}
         for role, name in activation.STATE.ASSETS.items():
@@ -109,7 +128,8 @@ class ActivationTests(unittest.TestCase):
     def put(self, name, value, mode=0o644):
         path = self.root / name.lstrip("/")
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(value)
+        if isinstance(value, bytes): path.write_bytes(value)
+        else: path.write_text(value)
         path.chmod(mode)
         return path
 
@@ -170,6 +190,126 @@ class ActivationTests(unittest.TestCase):
         self.assertIn("video:x:44:_greetd,native", (self.root / "etc/group").read_text())
         self.assertEqual((self.root / "etc/gshadow").stat().st_mode & 0o777, 0o640)
         self.assertEqual(self.activate(), result)
+
+    def test_splash_policy_preserves_vendor_startup_and_protects_both_consumers(self):
+        vendor = (self.root / activation.SPLASH_UNIT.lstrip('/')).read_bytes()
+        result = self.activate()
+        selected = {activation.SPLASH_UNIT, activation.SPLASH_HELPER, activation.SPLASH_LINK,
+                    activation.SPLASH_POLICY, *activation.SPLASH_DROPINS}
+        baseline = json.loads((self.root / activation.STORE.INVARIANTS.lstrip('/')).read_text())
+        self.assertTrue(selected.issubset(result['files']))
+        self.assertTrue(selected.issubset(baseline['files']))
+        self.assertEqual(result['splash_handoff_policy_sha256'], self.splash_sha)
+        self.assertEqual((self.root / activation.SPLASH_UNIT.lstrip('/')).read_bytes(), vendor)
+        self.assertEqual(os.readlink(self.root / activation.SPLASH_LINK.lstrip('/')), '../fb_load.service')
+        for path in activation.SPLASH_DROPINS:
+            self.assertEqual((self.root / path.lstrip('/')).read_text(), activation.SPLASH_DROPIN)
+        self.assertEqual(self.activate(), result)
+
+    def test_splash_tampering_fails_before_profile_publication(self):
+        self.put(activation.SPLASH_HELPER, b'changed helper', 0o755)
+        with self.assertRaisesRegex(activation.ActivationError, 'splash handoff identity'):
+            self.activate()
+        self.assert_unpublished()
+        self.assertFalse((self.root / activation.SOURCE_RECEIPT.lstrip('/')).exists())
+
+    def test_self_consistent_non_arm64_splash_helper_is_rejected(self):
+        data = b'\x7fELF\x02\x01' + b'\0' * 12 + b'\x3e\0'
+        self.put(activation.SPLASH_HELPER, data, 0o755)
+        self.splash['files'][activation.SPLASH_HELPER].update(bytes=len(data), sha256=self.sha(activation.SPLASH_HELPER))
+        with self.assertRaisesRegex(activation.ActivationError, 'ARM64 ELF'):
+            self.activate()
+        self.assert_unpublished()
+
+    def test_splash_alternate_unit_and_generic_dropins_are_rejected(self):
+        cases = ['/etc/systemd/system/tyrell-zero-wizard.service',
+                 '/etc/systemd/system.control/fb_load.service',
+                 '/usr/local/lib/systemd/system/tyrell-zero-session.service.d/override.conf',
+                 '/etc/systemd/system/service.d/override.conf']
+        for name in cases:
+            with self.subTest(path=name):
+                path = self.put(name, '[Service]\nExecStartPre=/bin/false\n')
+                try:
+                    with self.assertRaisesRegex(activation.ActivationError, 'override|drop-in'):
+                        self.activate()
+                finally:
+                    path.unlink()
+                    if path.parent.name.endswith('.d'):path.parent.rmdir()
+                self.assert_unpublished()
+
+    def test_reactivation_requires_splash_receipt_coverage_and_command(self):
+        receipt = self.activate()
+        receipt['files'].pop(activation.SPLASH_HELPER)
+        self.put(activation.RECEIPT, json.dumps(receipt))
+        with self.assertRaisesRegex(activation.ActivationError, 'closure is incomplete'):
+            self.activate()
+        receipt['files'][activation.SPLASH_HELPER] = activation.OfflineRoot(self.root, self.owner).snapshot(activation.SPLASH_HELPER)
+        self.put(activation.RECEIPT, json.dumps(receipt))
+        path = next(iter(activation.SPLASH_DROPINS))
+        self.put(path, '[Service]\nExecStartPre=/bin/true\n')
+        receipt['files'][path] = activation.OfflineRoot(self.root, self.owner).snapshot(path)
+        self.put(activation.RECEIPT, json.dumps(receipt))
+        with self.assertRaisesRegex(activation.ActivationError, 'splash handoff command'):
+            self.activate()
+
+    def test_foreign_splash_policy_without_owned_activation_progress_is_rejected(self):
+        self.put(activation.SPLASH_POLICY, self.splash_bytes)
+        with self.assertRaisesRegex(activation.ActivationError, 'unqualified installed splash policy'):
+            self.activate()
+        self.assert_unpublished()
+
+    def test_interruption_at_each_splash_write_can_resume_exact_owned_subset(self):
+        original_write = activation.OfflineRoot.write
+        targets = [activation.SPLASH_POLICY, *activation.SPLASH_DROPINS]
+        for target in targets:
+            with self.subTest(path=target):
+                def interrupted(root, name, data, mode=0o644):
+                    if name == target:raise RuntimeError('simulated splash write interruption')
+                    return original_write(root, name, data, mode)
+                with patch.object(activation.OfflineRoot, 'write', interrupted):
+                    with self.assertRaisesRegex(RuntimeError, 'simulated splash write interruption'):
+                        self.activate()
+                self.assert_unpublished()
+                self.assertTrue(self.activate()['complete'])
+                # A new fixture is needed for the next interruption point;
+                # completed images deliberately do not rerun activation writes.
+                if target != targets[-1]:
+                    self.doCleanups();self.setUp()
+
+    def test_rebound_activation_cannot_remove_splash_store_protection(self):
+        receipt = self.activate();root = activation.OfflineRoot(self.root, self.owner)
+        baseline = json.loads((self.root / activation.STORE.INVARIANTS.lstrip('/')).read_text())
+        baseline['files'].pop(activation.SPLASH_HELPER)
+        self.put(activation.STORE.INVARIANTS, json.dumps(baseline))
+        baseline_sha = self.sha(activation.STORE.INVARIANTS)
+        qualification = json.loads((self.root / activation.STATE.QUALIFICATION.lstrip('/')).read_text())
+        qualification['runtime_files'][activation.STORE.INVARIANTS] = baseline_sha
+        qualification['base_invariants_sha256'] = baseline_sha
+        self.put(activation.STATE.QUALIFICATION, json.dumps(qualification))
+        integration = json.loads((self.root / activation.STATE.INTEGRATION.lstrip('/')).read_text())
+        integration['runtime_files'][activation.STORE.INVARIANTS] = baseline_sha
+        integration['qualification_sha256'] = self.sha(activation.STATE.QUALIFICATION)
+        self.put(activation.STATE.INTEGRATION, json.dumps(integration))
+        receipt.update(base_invariants_sha256=baseline_sha,
+                       session_integration_sha256=self.sha(activation.STATE.INTEGRATION),
+                       session_qualification_sha256=self.sha(activation.STATE.QUALIFICATION))
+        for name in (activation.STORE.INVARIANTS, activation.STATE.INTEGRATION, activation.STATE.QUALIFICATION):
+            receipt['files'][name] = root.snapshot(name)
+        self.put(activation.RECEIPT, json.dumps(receipt))
+        with self.assertRaisesRegex(activation.ActivationError, 'splash handoff Store protection is incomplete'):
+            self.activate()
+
+    def test_splash_source_contract_rejects_boolean_alias_and_changed_command(self):
+        original = json.loads(activation.SPLASH_CONTRACT.read_text())
+        cases = []
+        bad = copy.deepcopy(original);bad['schema'] = True;cases.append(bad)
+        bad = copy.deepcopy(original);bad['links'][activation.SPLASH_LINK]['uid'] = False;cases.append(bad)
+        bad = copy.deepcopy(original);bad['consumer_dropins'][next(iter(activation.SPLASH_DROPINS))] = '[Service]\nExecStartPre=/bin/true\n';cases.append(bad)
+        path = self.base / 'splash-policy.json'
+        for value in cases:
+            path.write_text(json.dumps(value))
+            with self.subTest(value=value), patch.object(activation, 'SPLASH_CONTRACT', path):
+                with self.assertRaises(activation.ActivationError):self.read_splash_policy()
 
     def test_only_self_removing_resize_link_is_excluded_from_runtime_store_invariants(self):
         result = self.activate()

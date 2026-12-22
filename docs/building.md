@@ -84,10 +84,22 @@ you have not exported.
 
 ## Restore relocated build storage
 
-The existing development setup keeps the VM backing disk, downloaded dependency
+**November 30 reset:** the user authorized erasing the failed Garage drive and
+reformatting it as APFS. The fresh build VM is ready and running: `build/lima`
+now links to `/Volumes/garage/tyrell-build/lima`, and `build/downloads` links to
+the new `/Volumes/garage/tyrell-build/downloads` cache. The frozen seed repository
+and 55 locked application/BSP/camera assets were restored from verified internal
+copies. Historical image-export links still point to erased, unavailable files;
+reconnecting this reset volume does not restore them or the former VM jobs.
+See the [current storage validation](build-storage-validation.md) for checks and
+the remaining fresh seed/runtime qualification work.
+
+The earlier development setup kept the VM backing disk, downloaded dependency
 caches and retained images on `/Volumes/garage/tyrell-build`. The workspace
-retains symlinks to those files; `build/image-storage.json` selects the image
-storage directory. Reconnecting the original volume restores those paths.
+retains links to those locations; `build/image-storage.json` still selects that
+image-storage root. Before the reset, reconnecting the original volume restored
+those paths. The checks below identify unavailable links without recreating
+erased data.
 
 Inspect the mount and links before starting a build:
 

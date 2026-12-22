@@ -7,6 +7,7 @@ Stock and desktop-source builds retain their independent legacy runners.
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -230,7 +231,8 @@ def _load_profile(path=DEFAULT_PROFILE, root=ROOT):
                     'release', 'build_mode', 'stages', 'integration_stage', 'output',
                     'pins', 'contracts', 'lock_paths', 'custom_packages',
                     'selected_power_preset', 'runtime_roots', 'desktop_policy',
-                    'safety', 'readiness', 'vendor_inputs'}, 'Zero profile')
+                    'safety', 'readiness', 'vendor_inputs'}
+          | ({'bsp_variant'} if 'bsp_variant' in profile else set()), 'Zero profile')
     for key, expected in {'schema': 1, 'id': 'tyrell-zero', 'profile_version': 2,
                           'plan_revision': 3, 'architecture': 'arm64', 'release': 'trixie',
                           'build_mode': 'zero-native', 'stages': STAGES,
@@ -288,6 +290,12 @@ def _load_profile(path=DEFAULT_PROFILE, root=ROOT):
                            'graphics': {'libdrm2', 'libegl1', 'libgles2'}}.items():
         if not needed.issubset(groups[group]):
             raise ProfileError('Protected runtime roots omitted: ' + group)
+    if 'bsp_variant' in profile:
+        try:
+            variant_api = runpy.run_path(str(Path(__file__).parent / 'bsp/variant.py'))
+            variant_api['load_descriptor'](root, profile['bsp_variant'])
+        except ValueError as error:
+            raise ProfileError('Invalid BSP variant: ' + str(error)) from error
     return profile
 
 
@@ -301,23 +309,37 @@ def load_profile(path=DEFAULT_PROFILE, root=ROOT):
         raise ProfileError('Invalid profile/contract structure: ' + str(error)) from error
 
 
-def inspect_profile(path=DEFAULT_PROFILE, root=ROOT):
+def input_context(root=ROOT, candidate_context=None):
+    """Load subject paths without changing the repository/evidence root."""
+    spec = importlib.util.spec_from_file_location('tyrell_zero_inputs', Path(__file__).with_name('zero_inputs.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    try:
+        return module.load_inputs(root, candidate_context)
+    except (OSError, ValueError, TypeError) as error:
+        raise ProfileError('Invalid candidate input context: ' + str(error)) from error
+
+
+def inspect_profile(path=DEFAULT_PROFILE, root=ROOT, *, candidate_context=None):
     """Evaluate bound input/test receipts without starting a VM or image build."""
     root = Path(root).resolve()
     profile = load_profile(path, root=root)
+    subjects = input_context(root, candidate_context)
     paths = [repository_path(root, path)]
     paths += [repository_path(root, item['path']) for item in profile['contracts'].values()]
     paths += [repository_path(root, item['path']) for item in profile['vendor_inputs'].values()]
     paths.append(repository_path(root, LOCK_PATHS['seed_apt']))
+    if subjects.candidate:
+        paths.append(subjects.descriptor_path)
     blockers = []
     documents = {}
     for role in ['build', 'source', 'apt', 'apps', 'native_compat']:
         name = LOCK_PATHS[role]
-        target = repository_path(root, name, required=False)
+        target = subjects.path(role) if subjects.candidate else repository_path(root, name, required=False)
         present = target.is_file()
         data = None
         if present:
-            data = _json(target)  # Invalid JSON is never a valid captured input.
+            data = subjects.read_json(role) if subjects.candidate else _json(target)
             if role == 'build' and (type(data.get('schema_version')) is not int
                                     or data['schema_version'] != 1 or 'schema' in data):
                 raise ProfileError('Unsupported Zero build-input lock schema')
@@ -328,13 +350,16 @@ def inspect_profile(path=DEFAULT_PROFILE, root=ROOT):
     if all(documents.get(role) for role in ('apt','apps','native_compat')):
         try:
             lock_api=runpy.run_path(str(repository_path(root,'image/zero-lock.py')))
-            lock_api['validate_inputs'](root)
+            if subjects.candidate:
+                lock_api['validate_inputs'](root, candidate_context=subjects)
+            else:
+                lock_api['validate_inputs'](root)
             qualified.update(('apt','apps','native_compat'))
         except (OSError,ValueError,KeyError,TypeError,RuntimeError) as error:
             input_error=str(error)
     source=documents.get('source') or {}
     if ('native_compat' in qualified and source.get('complete') is True
-            and source.get('runtime_closure_sha256')==sha256(root/LOCK_PATHS['native_compat'])
+            and source.get('runtime_closure_sha256')==subjects.sha256('native_compat')
             and source.get('native_qualification_sha256')==(documents['apps'].get('qualification') or {}).get('sha256')):
         qualified.add('source')
     proof_ok=False
@@ -350,7 +375,7 @@ def inspect_profile(path=DEFAULT_PROFILE, root=ROOT):
                 or proof.get('tests')!={'host':'passed','runner_prepare':'passed','runtime_root':'passed',
                                         'runner_failure':'passed','bsp_replay':'passed'}):
             raise ProfileError('Pipeline qualification scope/tests differ')
-        bound={Path(LOCK_PATHS[role]).name:sha256(root/LOCK_PATHS[role])
+        bound={Path(LOCK_PATHS[role]).name:subjects.sha256(role)
                for role in ('source','apt','apps','native_compat')}
         if proof.get('locks_sha256')!=bound:raise ProfileError('Pipeline qualification locks changed')
         versions={item['Package']:item['Version'] for item in documents['apps']['packages']}
@@ -358,7 +383,7 @@ def inspect_profile(path=DEFAULT_PROFILE, root=ROOT):
             raise ProfileError('Build package versions differ from qualified custom payloads')
         required={'image/zero_pipeline.py','image/zero_resume.py','image/run-zero-job.py',
                   'image/prepare-zero.py','image/prepare-vendor.py','builder/build-zero-image.sh','image/zero_activation.py',
-                  'image/verify-zero.py','image/zero-lock.py','image/apt-lock.py','image/build-image.py','image/profiles.py',
+                  'image/verify-zero.py','image/zero-lock.py','image/zero_inputs.py','image/apt-lock.py','image/build-image.py','image/profiles.py',
                   'builder/zero-bsp-check.py','builder/zero-pipeline-smoke.py'}
         required.add(str(repository_path(root,path).relative_to(root)))
         required.add(LOCK_PATHS['seed_apt'])
@@ -420,7 +445,7 @@ def inspect_profile(path=DEFAULT_PROFILE, root=ROOT):
                     'retained_bsp_payload_unchanged','retained_package_database_unchanged',
                     'retained_sampled_headers_unchanged','live_builder_dpkg_unchanged')):
                 raise ProfileError('BSP proof changed retained or live state')
-            if key=='bsp_replay' and (value.get('native_compat_sha256')!=sha256(root/LOCK_PATHS['native_compat'])
+            if key=='bsp_replay' and (value.get('native_compat_sha256')!=subjects.sha256('native_compat')
                     or value.get('source_archive_sha256')!=PINS['bsp_archive_sha256']
                     or value.get('helper_sha256')!=sha256(root/'builder/zero-bsp-check.py')):
                 raise ProfileError('BSP proof belongs to different native/source inputs')
@@ -445,17 +470,37 @@ def inspect_profile(path=DEFAULT_PROFILE, root=ROOT):
             blockers.append({'code':code,'detail':detail,**({'reason':proof_error} if proof_error else {})})
     if profile['readiness']['image_build_enabled'] is not True:
         blockers.append({'code':'build-disabled','detail':'Profile explicitly disables image builds.'})
-    return {'schema': 1, 'profile_id': profile['id'], 'plan_revision': profile['plan_revision'],
+    if 'bsp_variant' in profile:
+        # This foundation accepts a bound review/capture input only. Baseline
+        # receipts can never qualify the changed driver payload implicitly.
+        variant_api = runpy.run_path(str(Path(__file__).parent / 'bsp/variant.py'))
+        descriptor = variant_api['load_descriptor'](root, profile['bsp_variant'])
+        paths.extend(repository_path(root, item['path']) for item in
+                     variant_api['input_references'](descriptor, profile['bsp_variant']))
+        blockers.append({'code': 'bsp-variant-unqualified',
+                         'path': profile['bsp_variant']['path'],
+                         'detail': 'BSP variants remain build-blocked until source review, two clean BSP rebuilds, '
+                                   'frozen runtime locks, offline activation and independent variant verification are implemented and qualified.'})
+    candidate_ready = not blockers
+    if subjects.candidate:
+        subjects.verify()
+        blockers.append({'code': 'candidate-inputs-unselected',
+                         'detail': 'Candidate subjects are for pre-image qualification only; select the complete cohort before building an image.'})
+    report = {'schema': 1, 'profile_id': profile['id'], 'plan_revision': profile['plan_revision'],
             'structural_valid': True, 'build_ready': not blockers, 'phase': profile['readiness']['phase'],
             'stages': profile['stages'], 'output': profile['output'],
             'power_preset': profile['selected_power_preset'],
             'hardware_capabilities': len(HARDWARE_IDS),
             'input_sha256': {str(item.relative_to(root)): sha256(item) for item in sorted(set(paths))},
             'blockers': blockers}
+    if subjects.candidate:
+        report.update(candidate_ready=candidate_ready, input_context=subjects.descriptor_reference,
+                      candidate_locks=subjects.references())
+    return report
 
 
-def require_build_ready(path=DEFAULT_PROFILE, root=ROOT):
-    report = inspect_profile(path, root=root)
+def require_build_ready(path=DEFAULT_PROFILE, root=ROOT, *, candidate_context=None):
+    report = inspect_profile(path, root=root, candidate_context=candidate_context)
     if not report['build_ready']:
         raise ProfileNotReady(report)
     return report
@@ -466,12 +511,13 @@ def main(argv=None):
     parser.add_argument('action', choices=['check'])
     parser.add_argument('--profile', default=DEFAULT_PROFILE)
     parser.add_argument('--require-ready', action='store_true')
+    parser.add_argument('--candidate-context', help='Inspect a bound pre-image candidate context; never enables an image build')
     args = parser.parse_args(argv)
     try:
-        report = inspect_profile(args.profile)
+        report = inspect_profile(args.profile, candidate_context=args.candidate_context)
         print(json.dumps(report, indent=2))
         return 2 if args.require_ready and not report['build_ready'] else 0
-    except (ProfileError, OSError) as error:
+    except (ValueError, OSError) as error:
         print('Profile validation failed: ' + str(error), file=sys.stderr)
         return 1
 

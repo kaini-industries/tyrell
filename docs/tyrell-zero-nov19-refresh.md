@@ -124,3 +124,9 @@ A later physical phase requires an identified spare card and the exact exported
 candidate. Preserve the original card and firmware. New performance or battery
 comparisons also require a matched control using this baseline; the older
 control cannot establish gains for the refreshed BSP.
+
+Use the [November 25 recovery instructions](tyrell-zero-nov25-recovery.md) and
+[Z4 checklist](tyrell-zero-nov25-z4-checklist.md) for the exact exported candidate.
+They cover backup/restore, spare-card write verification, native setup, all
+fifteen hardware categories and evidence recording. Preparation does not change
+the pending physical acceptance status.

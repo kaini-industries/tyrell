@@ -209,11 +209,13 @@ def capture(seed_repository, installed_path, authentication_path, receipt_path,
         shutil.rmtree(staging); raise
 
 
-def validate_inputs(root=ROOT):
+def validate_inputs(root=ROOT, *, candidate_context=None):
     root = Path(root)
-    paths = {name: root / 'locks' / ('tyrell-zero-' + name + '.json') for name in ['apt', 'apps', 'native-compat']}
-    apt = validate(json.loads(paths['apt'].read_text()))
-    apps = json.loads(paths['apps'].read_text()); native = json.loads(paths['native-compat'].read_text())
+    subjects = runpy.run_path(str(Path(__file__).with_name('zero_inputs.py')))['load_inputs'](root, candidate_context)
+    paths = {name: subjects.path(role) for name, role in
+             [('apt', 'apt'), ('apps', 'apps'), ('native-compat', 'native_compat')]}
+    apt = validate(subjects.read_json('apt'))
+    apps = subjects.read_json('apps'); native = subjects.read_json('native_compat')
     if any(doc.get('schema') != 1 or doc.get('profile') != 'tyrell-zero' or doc.get('complete') is not True for doc in [apps, native]):
         raise ValueError('Incomplete Zero apps/native compatibility lock')
     if {item.get('Package') for item in apps.get('packages', [])} != CUSTOM:
@@ -245,8 +247,12 @@ def validate_inputs(root=ROOT):
         raise ValueError('Native compatibility differs from actual integration qualification')
     for item in apps.get('evidence', []):
         evidence_record(item)
+    if subjects.candidate:
+        subjects.verify()
     return {'apt': apt, 'apps': apps, 'native_compat': native,
-            'locks_sha256': {path.name: sha(path) for path in paths.values()}}
+            'locks_sha256': {path.name: subjects.sha256(role) for path, role in
+                            [(paths['apt'], 'apt'), (paths['apps'], 'apps'),
+                             (paths['native-compat'], 'native_compat')]}}
 
 
 def main(argv=None):

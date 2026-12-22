@@ -1,5 +1,59 @@
 # Tyrell Zero implementation progress
 
+December 1 status: the [observed development baseline](tyrell-zero-observed-baseline.md)
+now records native setup, authenticated SSH, normal-user session/storage checks,
+verified reboot/cold boot and saved diagnostics. The diagnostic's Updates app
+failed and required targeted recovery. The owner-shell and terminal fixes now
+have a fresh ARM64 Wizard build and native session `0.3.2-1`/Store integration:
+all three suites, seven session and two Store CTest targets, and nine actual
+Store lifecycle checks passed. Store package bytes are unchanged. The
+[native-cohort status record](../research/tyrell-zero-native-cohort-2026-11-30.json)
+binds these artifacts and keeps the remaining qualification gates explicit.
+
+The guarded [native-cohort workflow](tyrell-zero-native-cohort.md) has now
+selected the `0.3.2-1` cohort, and the authoritative profile reports source build
+readiness. Its [current pipeline proof](../research/tyrell-zero-native-cohort-qualification-2026-12-01.json)
+passed fresh activation with 24,520 checks, six Linux ARM64 suites with 656 tests
+and zero skips, 35 runner failure checks, current captured preparation and two
+identical BSP replays (16 modules and 391 overlays each). APT and the Status,
+Store and power-policy package bytes remain unchanged, as do vendor/SDK/BSP pins.
+
+The earlier macOS source observations (359 image tests with one policy skip and
+194 passing builder tests) remain historical fixture evidence. The earlier
+runtime capture failed during host post-processing when a Garage package became
+unavailable and remains failed evidence. After the user authorized an APFS
+reset, the fresh external builder and restored frozen inputs passed their
+checks. A fresh seed reproduced all three exact installed inventories:
+206/239/943 packages. The replacement capture and guarded cohort selection then
+passed; all five old selected locks and the previous status bytes are preserved.
+
+The fresh base image on Garage passed 24,539 independent file-image checks and
+raw/XZ export verification. The additive [development diagnostic](tyrell-zero-diagnostic-2026-12-01.md)
+is built and exported, with 34 Linux diagnostics tests and zero skips. Its
+derivation verified exactly four added files/two links, unchanged boot/package
+bytes and a matching compressed payload. A separate independent diagnostic
+artifact audit passed all 43 checksum entries and reproduced the exact raw
+payload with standard `xz`. Physical boot, full Z4, hardware, release and battery
+acceptance remain open. The old external VM/root and image exports were erased
+during the authorized reset; retained historical records do not imply those
+external bytes were recovered. See the [storage reset record](build-storage-validation.md).
+
+November 30 base preparation adds explicit November-image observation references,
+bounded opt-in software boot milestones and a strict inactive BSP input-capture
+boundary. See [base preparation](tyrell-zero-base-preparation.md) for implemented
+scope and the remaining build/activation/hardware gates. The November 25 receipts
+remain historical evidence; its external image exports were erased during the
+later authorized reset. Physical results belong to separate execution records.
+A baseline-only tooling proof passed 515 Linux ARM64
+tests without skips, captured preparation, 30 runner assertions, two BSP
+replays and a 24,383-check retained-runtime recheck. Its deliberate build-lock
+selection restored baseline source build readiness at that point while retaining
+the frozen source/runtime/package locks. The later base fixes are now qualified
+by the selected native cohort above; that earlier proof does not qualify those
+changes.
+The older tooling proof makes no claim about the newly built file image or
+physical hardware; current file-image evidence is recorded separately above.
+
 November 25: the separate [official November 19 baseline refresh](tyrell-zero-nov19-refresh.md)
 passed fresh source/native/runtime qualification, 24,402 read-only image checks
 and independent raw/XZ validation. The selected profile uses APPLaunch 0.6.111,

@@ -165,6 +165,8 @@ def build(root, log):
 def worker(job):
     canonical(job);require(job.parent == BASE, "worker job outside fixed namespace");trusted_directory(job)
     config = json.loads((job / "config.json").read_text())
+    require(set(config) == {"retained_root", "expected"},
+            "baseline BSP replay cannot accept variant configuration")
     lower = canonical(Path(config["retained_root"]));trusted_directory(lower)
     require(digest(job / "bsp.tar.gz") == ARCHIVE_SHA, "staged pinned archive changed")
     require(not any(lower == point or lower in point.parents for point in mountpoints()), "retained root is mounted")
@@ -223,6 +225,7 @@ def parent(args):
             "exact pinned BSP source archive required")
     require(not args.native_compat.is_symlink() and args.native_compat.is_file(), "regular native compatibility lock required")
     compat = json.loads(args.native_compat.read_text())
+    require("bsp_variant" not in compat, "unqualified BSP variant cannot use baseline replay qualification")
     require(compat.get("profile") == "tyrell-zero" and compat.get("complete") is True, "complete native compatibility lock required")
     expected = {name: record for name, record in compat["protected_files"].items()
                 if (name.startswith(MODULES + "/") and ".ko" in name)

@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 
 REVISION = "fd71a2dc2e30737cadebd47fb0a2ba68406ecfb8"
-PATCH_SHA256 = "ef29aa2efc83f273b01af3f2975a8c0a7eb07f846048487ccc51f7f54381ca45"
+PATCH_SHA256 = "7eed951df7fecbff331faaaed4e4971b064f3ee60768a5a5db2b321616d4a8ac"
 EXPECTED = {
     "projects/LaunchWizard/main/src/main.cpp": "45c6d164d02a8c00407e782071c9253a72d011f332f9499aa4bfe8fad1d95fff",
     "projects/LaunchWizard/main/ui/wizard_service.cpp": "6f33ac70069851617c5e48706ade6e55387e9682b9c06f601008e08096fd9b8c",

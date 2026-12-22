@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "tyrell-zero-splash-handoff",
+  "bsp_commit": "a3fd3e83c0247e16e194e7e40f7fc1f5be933dd4",
+  "kernel_release": "6.18.39+rpt-rpi-v8",
+  "files": {
+    "/etc/systemd/system/fb_load.service": {
+      "type": "file",
+      "uid": 0,
+      "gid": 0,
+      "mode": 420,
+      "bytes": 406,
+      "sha256": "e0212c365a35ad170729c62d1bddff21061e5ff60f1a59587b9dadd50e547621"
+    },
+    "/usr/sbin/fb_load": {
+      "type": "file",
+      "uid": 0,
+      "gid": 0,
+      "mode": 493,
+      "bytes": 72472,
+      "sha256": "fa48f456084d5548cca3a69013aa940ad2d2a2c3cd516905d64b05304060300c"
+    }
+  },
+  "links": {
+    "/etc/systemd/system/sysinit.target.wants/fb_load.service": {
+      "type": "symlink",
+      "uid": 0,
+      "gid": 0,
+      "mode": 511,
+      "target": "../fb_load.service"
+    }
+  },
+  "consumer_dropins": {
+    "/etc/systemd/system/tyrell-zero-wizard.service.d/10-splash-handoff.conf": "[Service]\nExecStartPre=/usr/bin/systemctl --system --no-ask-password stop fb_load.service\n",
+    "/etc/systemd/system/tyrell-zero-session.service.d/10-splash-handoff.conf": "[Service]\nExecStartPre=/usr/bin/systemctl --system --no-ask-password stop fb_load.service\n"
+  }
+}
