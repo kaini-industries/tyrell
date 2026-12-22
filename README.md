@@ -262,11 +262,16 @@ hardware acceptance and runtime/battery measurements remain separate gates.
 The separate [November 19 M5 refresh](docs/tyrell-zero-nov19-refresh.md) selects
 APPLaunch 0.6.111, the official updated BSP and camera stack for Zero. Its fresh
 file-image export passed 24,402 checks and independent raw/XZ validation.
-Physical acceptance remains pending; the earlier baseline/control pair is retained.
+The [storage reset record](docs/build-storage-validation.md) explains which
+historical exports were erased and which verification records remain.
 The [November 25 recovery instructions](docs/tyrell-zero-nov25-recovery.md) and
-[step-by-step Z4 checklist](docs/tyrell-zero-nov25-z4-checklist.md) prepare that
-exact refreshed image for testing on an identified spare card; test results
-remain unrecorded.
+[Z4 checklist](docs/tyrell-zero-nov25-z4-checklist.md) refer to the earlier image.
+
+The [November 30 diagnostic](docs/tyrell-zero-observed-baseline.md) booted on
+the handheld. SSH needed a manual account repair and Updates hung. The
+[December 1 diagnostic guide](docs/tyrell-zero-diagnostic-2026-12-01.md)
+gives the image hashes and spare-card procedure for testing the fixes in
+session 0.3.2. This image still needs physical testing.
 
 The [Gh0st adoption plan](docs/gh0st-adoption-plan.md) sequences shared UI/help,
 optional app lifecycle integration, idle-loop improvements and release tooling

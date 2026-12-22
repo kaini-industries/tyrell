@@ -24,8 +24,9 @@ are not done.
 | Diagnostic XZ bytes | `1180158064` |
 | Diagnostic XZ SHA-256 | `5645d9fda893de0e66214688c0b4c24df69b33a387457c6af500630384d98fa0` |
 
-Base evidence is summarized in
-[`base-image-result.json`](../artifacts/tyrell-zero-diagnostic-rebuild-20261201/base-image-result.json).
+The [diagnostic image record](../research/tyrell-zero-diagnostic-image-2026-12-01.json)
+lists the test counts, image hashes and audit receipt. The local base build
+summary is at `artifacts/tyrell-zero-diagnostic-rebuild-20261201/base-image-result.json`.
 Its dated export is
 `/Volumes/garage/tyrell-build/images/20261201T055628769930Z-eb177899-attempt-0001/`.
 The diagnostic directory is
@@ -83,8 +84,10 @@ Frozen derivation evidence is in `execution.json`,
 `results/derivation-report.json` and `results/exact-file-delta.json` beside the
 diagnostic image. The derivation-report SHA-256 is
 `ed7a7987826758089b191b6e17f4ba17b2afffdd6be19280a657dc427e08fb71`.
-The [independent artifact audit](../artifacts/tyrell-zero-diagnostic-rebuild-20261201/final-artifact-audit.json)
-passed all 43 checksum entries and the standard-XZ payload check. It confirmed
+The independent artifact audit passed all 43 checksum entries and the
+standard-XZ payload check. The full local receipt is at
+`artifacts/tyrell-zero-diagnostic-rebuild-20261201/final-artifact-audit.json`.
+The audit confirmed
 79,102 original entries unchanged, plus four files, two links and one directory.
 This does not establish a physical device boot. The build VM was shut down cleanly.
 
