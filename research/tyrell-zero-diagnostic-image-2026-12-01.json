@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "status": "fresh-development-diagnostic-built-verified-and-audited",
+  "completed_utc": "2026-12-01T06:27:52.230092+00:00",
+  "diagnostic_id": "native032-development-01",
+  "classification": "development-diagnostic",
+  "work_drive": "garage APFS",
+  "builder_state": "Stopped cleanly",
+  "artifacts": {
+    "derived_image": {
+      "file": "tyrell-zero-native032-development-01.img",
+      "bytes": 4294967296,
+      "sha256": "e0f13edd31f29974591d5ebf667cb4e777ee14619305521a58dc97305681734f"
+    },
+    "compressed_image": {
+      "file": "tyrell-zero-native032-development-01.img.xz",
+      "bytes": 1180158064,
+      "sha256": "5645d9fda893de0e66214688c0b4c24df69b33a387457c6af500630384d98fa0"
+    }
+  },
+  "output_directory": "/Volumes/garage/tyrell-build/diagnostic-images/native032-development-01",
+  "manifest_sha256": "06a6d08349846adfa30f30b2af0b99d888c4164094662aa0d985aeca6db05aa7",
+  "cohort_proof": "research/tyrell-zero-native-cohort-qualification-2026-12-01.json",
+  "profile_build_ready": true,
+  "qualification": {
+    "linux_suites_tests": 656,
+    "linux_suites_skipped": 0,
+    "runner_failure_checks": 35,
+    "bsp_replays": 2,
+    "bsp_modules_each": 16,
+    "bsp_overlays_each": 391,
+    "fresh_activation_checks": 24520,
+    "base_file_image_checks": 24539,
+    "linux_diagnostics_tests": 34,
+    "linux_diagnostics_skipped": 0,
+    "exported_checksum_files": 43,
+    "original_entries_preserved": 79102,
+    "new_regular_files": 4,
+    "new_symlinks": 2,
+    "new_directories": 1
+  },
+  "independent_artifact_audit": {
+    "path": "artifacts/tyrell-zero-diagnostic-rebuild-20261201/final-artifact-audit.json",
+    "bytes": 2351,
+    "sha256": "5489c35c26d3e90c6437580804e7a3f48774dbeef228b37d5352892ad39b0769"
+  },
+  "physical_boot_tested": false,
+  "hardware_qualified": false,
+  "full_z4_qualified": false,
+  "release_qualified": false,
+  "battery_improvement_claimed": false,
+  "test_guide": "docs/tyrell-zero-diagnostic-2026-12-01.md",
+  "next_step": "Verified spare-card write/readback and observed physical boot/app/reboot/cold-boot testing.",
+  "kind": "tyrell-zero-diagnostic-image-software-validation",
+  "scope": "Qualified new base file image plus separately bound additive development diagnostics; physical acceptance remains pending."
+}

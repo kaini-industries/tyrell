@@ -18,6 +18,15 @@ base-system experiment. App changes below have separate package versions and
 matched comparisons. Existing Z3 exports and qualification records remain
 historical evidence; new changes cannot inherit their acceptance automatically.
 
+The [November 30 upstream review](gh0st-upstream-review-2026-11-30.md) compares
+this plan's pinned source with v0.5.2 main and a separately pinned dev snapshot.
+It identifies dependency-audit, protocol-compatibility and hardware investigation
+candidates without changing the selected runtime or qualifying a new image.
+
+The [upstream candidate integration plan](upstream-candidate-integration-plan.md)
+sequences the selected follow-up work: dependency audits, bounded optional shell
+interoperability, observations and separately qualified hardware variants.
+
 ## Decisions and boundaries
 
 | Adopt | Preserve | Defer |

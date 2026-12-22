@@ -1,0 +1,390 @@
+{
+  "schema": 1,
+  "kind": "tyrell-zero-observed-development-baseline",
+  "recorded_date_local": "2026-11-30",
+  "timezone": "America/Chicago",
+  "recorded_at_utc": "2026-12-01T03:31:30.934593+00:00",
+  "status": "recoverable-development-baseline-observed-known-updates-failure",
+  "scope": "Observed development boot/session/recovery baseline for isolating base defects; incomplete Z4 and no release qualification.",
+  "artifact_chain": {
+    "frozen_nov25": {
+      "job_id": "20261125T054827270121Z-dbd95ae2",
+      "attempt": 1,
+      "source_commit": "9b2f09c9bdf8418558ca5e04d9f4dad0f8291fda",
+      "raw_sha256": "167943270e90f2f5f8bf125362449181bfa31ce52f5ee91adfdde08284e59455",
+      "original_artifact_unchanged": true,
+      "observed_setup_visibility": "FAILED; retained M5 logo after five minutes"
+    },
+    "diagnostic_creation": {
+      "id": "nov25-splash-development-02",
+      "raw_bytes": 4294967296,
+      "raw_sha256": "30f01c1649e3df33369536e17d548bb39698cf826fb333688a87c393055685af",
+      "verified_full_written_region": true,
+      "added_regular_files": 6,
+      "added_symlinks": 2,
+      "existing_payloads_changed_during_derivation": 0,
+      "creation_receipt_is_not_current_provisioned_card_hash": true
+    },
+    "current_runtime": {
+      "configuration": "Provisioned diagnostic02 after recorded one-time UID1000 owner-shell repair",
+      "native_setup_completed": true,
+      "normal_cmdline_restored": true,
+      "owner_shell": "/bin/bash",
+      "native_readiness_unchanged_by_shell_repair": true,
+      "passwords_changed_by_repair": false,
+      "ssh_enablement_changed_by_repair": false,
+      "kernel_release": "6.18.39+rpt-rpi-v8",
+      "bsp_commit": "a3fd3e83c0247e16e194e7e40f7fc1f5be933dd4",
+      "power_preset": "baseline",
+      "package_versions": {
+        "applaunch": "0.6.111",
+        "tyrell-status": "0.1.0-1",
+        "tyrell-zero-session": "0.3.1-1",
+        "tyrell-zero-store": "0.1.1-1",
+        "tyrell-zero-power-policy": "0.1.1-1"
+      }
+    }
+  },
+  "observed_results": {
+    "native_setup": {
+      "result": "PASS",
+      "basis": "Operator reports visible responsive guide, completed native Wizard and APPLaunch after controlled reboot.",
+      "limits": "No exact first-frame timing, full keyboard matrix or audible-audio acceptance."
+    },
+    "native_session": {
+      "result": "PASS",
+      "scope": "Captured software session identity and ownership",
+      "properties": {
+        "uid": 1000,
+        "class": "user",
+        "seat": "seat0",
+        "vt": 7,
+        "active": true,
+        "remote": false
+      },
+      "actual_launcher_process_groups_include_users": true,
+      "global_failed_services_at_reboot_and_cold_captures": [],
+      "splash_service_inactive_after_handoff": true
+    },
+    "storage": {
+      "result": "PASS",
+      "scope": "Captured expanded layout and mounted root, not complete storage qualification",
+      "card_bytes": 31267487744,
+      "boot_partition_bytes": 536870912,
+      "root_partition_bytes": 30722228224,
+      "root_filesystem_bytes": 30402981888,
+      "available_bytes_after_cold_boot": 25642479616,
+      "root_fstype": "ext4",
+      "root_options": "rw,noatime"
+    },
+    "orderly_reboot": {
+      "result": "PASS",
+      "route": "Authenticated administrator SSH reboot",
+      "new_boot_id_verified": true,
+      "native_session_and_ssh_reestablished": true,
+      "setup_not_repeated": "operator-reported"
+    },
+    "shutdown_and_cold_boot": {
+      "result": "PASS",
+      "route": "Orderly administrator poweroff followed by operator power cycle",
+      "new_boot_id_verified_against_reboot_capture": true,
+      "applaunch_return": "operator-reported",
+      "native_session_and_ssh_reestablished": true
+    },
+    "status_app": {
+      "result": "PASS",
+      "scope": "Operator reported Status worked; CLI 0.1.0 ran with no warnings in the captured sample.",
+      "limits": "Both graphical pages and every exit/reopen path were not separately recorded; no idle or battery benchmark."
+    },
+    "updates_app": {
+      "result": "FAIL",
+      "operator_observation": "No Updates screen; APPLaunch Loading modal remains.",
+      "captured_failure": "Updates child and wrapper stopped by SIGTTOU (22); their process group was in the background relative to tty7.",
+      "source_explanation": "Terminal setup changes tty attributes before rendering; this stops a background job.",
+      "recovery": "Only the verified stopped app group was terminated; launcher process unchanged, and operator confirmed menu recovery.",
+      "source_fix": {
+        "status": "Implemented, independently reviewed and target Linux ARM64 regression passed",
+        "positive_control": "Background terminal unchanged; foreground raw/restore; lost foreground avoids restore.",
+        "negative_control": "Original Terminal reproduces SIGTTOU 22.",
+        "deployed_to_current_card": false,
+        "native_package_and_image_qualification_pending": true
+      }
+    },
+    "wifi_ssh_transfer": {
+      "result": "PASS",
+      "scope": "Association, authenticated owner SSH, reconnect after reboot/cold boot, and known-file transfer",
+      "known_file_bytes": 1077,
+      "known_file_sha256": "0d9946ceffbf43c51d09570a8f297e44000829ab000f6bc14fbd614df6c691dc",
+      "upload_device_digest_matches": true,
+      "download_bytes_match": true,
+      "temporary_device_file_removed": true,
+      "effective_power_save": "on at captured checkpoints",
+      "controlled_network_interruption_tested": false
+    },
+    "diagnostics_archive": {
+      "result": "PASS",
+      "scope": "Saved private support archive transport and manifest integrity",
+      "bytes": 884481,
+      "sha256": "d5f28c39bb7b207dd4cc0615972a8d6ce9cb4f9d84787878642ef84c1c949105",
+      "remote_digest_matches": true,
+      "manifest_hashes_match": true,
+      "snapshot_count": 12,
+      "all_snapshots_single_boot": true
+    }
+  },
+  "remaining_hardware_matrix": {
+    "boot_sd": {
+      "result": "FAIL",
+      "scope": "Required boot/app-handoff scope contains the observed Updates failure; remaining subcases are incomplete",
+      "observed_subcases": [
+        "Native Wizard and controlled setup reboot reached APPLaunch.",
+        "Root partition/filesystem expanded; orderly authenticated SSH reboot and later poweroff/cold boot each produced a new boot ID.",
+        "Preserved stock card had separately reached its normal launcher."
+      ],
+      "remaining": [
+        "Complete selected boot/recovery scope, including the failing Updates app handoff and remaining recovery scenarios."
+      ]
+    },
+    "lcd_backlight": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [
+        "Guide, APPLaunch and Status were reported visible."
+      ],
+      "remaining": [
+        "Brightness, dim/off/wake, color/edge/orientation checks."
+      ]
+    },
+    "keyboard": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [
+        "Guide keys responded; native setup and Status navigation were usable."
+      ],
+      "remaining": [
+        "Every key/modifier, repeat/release, rapid input and complete cross-app handoff tests."
+      ]
+    },
+    "power_gauge": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [],
+      "remaining": [
+        "Observed charging transitions, gauge checks, low-battery and disposable-card physical-switch power-fail scenario."
+      ]
+    },
+    "audio": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [
+        "ALSA playback/capture devices enumerate."
+      ],
+      "remaining": [
+        "Audible speaker playback, built-in/headset recording, TRRS routing, repeat/reboot behavior and underruns; investigate captured input-selection warnings."
+      ]
+    },
+    "hdmi": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [
+        "HDMI audio device enumerates."
+      ],
+      "remaining": [
+        "Physical picture/audio, hotplug, exit/reopen, abnormal-exit recovery and idle return."
+      ]
+    },
+    "camera": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [],
+      "remaining": [
+        "Preview, still/recording/output checks, reopen, reboot and physical idle return."
+      ]
+    },
+    "imu_compass": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [],
+      "remaining": [
+        "Observed accelerometer, gyroscope and magnetometer response and initialization."
+      ]
+    },
+    "rtc": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [
+        "NTP reports synchronized."
+      ],
+      "remaining": [
+        "RTC persistence without network time and recorded power conditions."
+      ]
+    },
+    "infrared": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [
+        "IR input device enumerates; an earlier selected capture contains an event warning."
+      ],
+      "remaining": [
+        "Known-code transmit/receive with an identified peer."
+      ]
+    },
+    "wifi_ssh": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [
+        "Explicitly provisioned Wi-Fi/SSH; authenticated owner shell works.",
+        "Known 1077-byte file upload/device digest/download match; temporary device file removed.",
+        "SSH reconnects after verified reboot and cold boot; effective Wi-Fi power saving reads on."
+      ],
+      "remaining": [
+        "Controlled network interruption and subsequent reconnect/power-policy persistence."
+      ]
+    },
+    "bluetooth": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [],
+      "remaining": [
+        "Supported peripheral pairing, function, reconnect/reboot and Wi-Fi coexistence."
+      ]
+    },
+    "ethernet": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [],
+      "remaining": [
+        "Link/traffic, cable insertion wake after idle, repeat and USB/link readbacks."
+      ]
+    },
+    "usb_modes": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [],
+      "remaining": [
+        "Normal-user storage mount/read/write/eject, host/gadget/mode routing and hotplug with independent recovery."
+      ]
+    },
+    "expansion": {
+      "result": "NOT TESTED",
+      "scope": "complete required category",
+      "observed_subcases": [],
+      "remaining": [
+        "Identified compatible accessories for each Grove/GPIO/I2C/SPI/UART/LED/power route."
+      ]
+    }
+  },
+  "additional_not_tested": [
+    "Guarded Store install/remove/reinstall/upgrade/downgrade/repair/rollback and base preservation.",
+    "Preprovisioned, interrupted and rearmed setup on fresh disposable copies.",
+    "Fixed recovery UI, crash-limit and complete launcher/session/media failure recovery.",
+    "Matched-control Z5 resource measurements and Z6 battery qualification."
+  ],
+  "unresolved_observations": [
+    "Repeated vendor audio input-selection errors remain; audible audio and microphones have not been accepted.",
+    "Earlier captures include Wi-Fi authentication and IR event warnings; full controlled recovery/peripheral checks remain untested.",
+    "Cold-boot bounded warning capture contains regulator fallback, out-of-tree/staging-module and audio warnings; no captured panic, MMC I/O error or filesystem error was identified."
+  ],
+  "recovery": {
+    "route": "Preserved stock card; normal stock launcher separately operator-observed with the same power cable, followed by return to the diagnostic spare.",
+    "original_card_backup": "skipped at user direction",
+    "backup_restore_rehearsal": "not performed",
+    "additional_card_swap_required_for_this_narrow_observation": false
+  },
+  "next_base_work": [
+    "Coordinate session version 0.3.2-1 for the owner-shell and terminal fixes.",
+    "Fresh offline native Wizard build and native/Store integration against pinned vendor inputs.",
+    "Capture a new native/runtime/compatibility cohort, activate and verify it, then bind current tooling and exported-image evidence through a guarded new-cohort workflow.",
+    "Retest the exact new image on the spare, including Updates rendering/exit and the remaining selected Z4 scope before upstream driver integration."
+  ],
+  "acceptance": {
+    "recoverable_development_baseline_observed": true,
+    "overall_z4": "NOT TESTED",
+    "hardware_qualified": false,
+    "new_native_package_qualified": false,
+    "new_image_qualified": false,
+    "release_qualified": false,
+    "resource_or_battery_improvement_claimed": false,
+    "upstream_features_integrated_by_this_work": false
+  },
+  "evidence": {
+    "ssh_repair": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/repair-verification.stdout.json",
+      "bytes": 944,
+      "sha256": "4d8ee3d50c6cb3a801749eeb13d4ac6de50cdf7e0515859b4b0bfb320480f92c",
+      "visibility": "private-ignored-evidence"
+    },
+    "initial_native": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/native-baseline.stdout.json",
+      "bytes": 14368,
+      "sha256": "c1e877e4b7f192ac36161c2d1709b72153dd9b62ab1fa22a3c593a1585b258ab",
+      "visibility": "private-ignored-evidence"
+    },
+    "session_property_correction": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/session-state.stdout.json",
+      "bytes": 1869,
+      "sha256": "b6c84f6f6212be167b062f5e43e4286087c58503ab7381c3d500da13ac1d6c56",
+      "visibility": "private-ignored-evidence"
+    },
+    "initial_archive_verification": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/bundle-verification.json",
+      "bytes": 3552,
+      "sha256": "851810fcd59b707140f23806c6fce68d747fdf8c516b43b098253c587db7b917",
+      "visibility": "private-ignored-evidence"
+    },
+    "updates_hang": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/updates-hang.stdout.json",
+      "bytes": 11483,
+      "sha256": "e32bd0f3f6498e4d6e0dc80e558259ee145072f1ae65e2e34fe8d63e826a2bcf",
+      "visibility": "private-ignored-evidence"
+    },
+    "updates_terminal_state": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/updates-io.stdout.json",
+      "bytes": 3117,
+      "sha256": "77de58d600f4f5c8facade9e2f62011d0e636100e530d559a3921a4d4ee3fb82",
+      "visibility": "private-ignored-evidence"
+    },
+    "updates_targeted_recovery": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/updates-recovery.stdout.json",
+      "bytes": 353,
+      "sha256": "cd40256d52ea3b534cfb63182589324cb2bf5b03aa7b87e6b9fbc88be3275fc2",
+      "visibility": "private-ignored-evidence"
+    },
+    "verified_orderly_reboot": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/reboot-02-native-baseline.stdout.json",
+      "bytes": 18627,
+      "sha256": "f72437fc62867a778412b119091db7226aeb2c6fe3cf45decdae497b188ed02f",
+      "visibility": "private-ignored-evidence"
+    },
+    "before_shutdown": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/before-shutdown.stdout.json",
+      "bytes": 200,
+      "sha256": "2b31465b5aee27e472baa24ffc52680e729c574049cdfef8c1bdec58de98fb6d",
+      "visibility": "private-ignored-evidence"
+    },
+    "cold_boot": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/cold-boot-01-native-baseline.stdout.json",
+      "bytes": 18623,
+      "sha256": "61b757ab4cc3966b022d4ffcdbb82e84e0d173c794e0e215e36337c38fd1ebfd",
+      "visibility": "private-ignored-evidence"
+    },
+    "known_file_transfer": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/known-file-transfer.json",
+      "bytes": 367,
+      "sha256": "73ca89bafe549f4f672428e7445b52bbef7a1108dbc938224ce79db7985531b6",
+      "visibility": "private-ignored-evidence"
+    },
+    "cold_archive_verification": {
+      "path": "device-results/nov25-baseline-20261130T180158/ssh-live-baseline/cold-boot-01-bundle-verification.json",
+      "bytes": 5668,
+      "sha256": "89b3fc4d1b8f3dab575de1142c7d5ccaea6fa630a2c252d386437231c04835dd",
+      "visibility": "private-ignored-evidence"
+    },
+    "updates_source_regression": {
+      "path": "artifacts/tyrell-zero-updates-tty-20261201T032616Z/result.json",
+      "bytes": 2059,
+      "sha256": "cfb77281b1111bd1e2958cb48ad2daa942ecb00a67687e59aa189ce9ed17fa85",
+      "visibility": "local-build-evidence"
+    }
+  }
+}

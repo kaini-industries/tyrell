@@ -1,4 +1,34 @@
-# Build storage recovery — November 23, 2026
+# Build storage reset — November 30, 2026
+
+The user authorized erasing the failed 1 TB Samsung T7 and reusing it for Tyrell.
+It is now formatted as APFS with a GUID partition map and mounted as `garage`.
+Read-only APFS verification passed. A 1 GiB file write, full synchronization and
+SHA-256 readback also passed; this bounded check does not establish long-term
+drive reliability.
+
+The work root remains `/Volumes/garage/tyrell-build`. The frozen seed repository
+and all 55 locked application/BSP/camera assets were restored from internal
+copies; every restored file matched its retained size and SHA-256. Source
+changes, native package artifacts and hardware-baseline evidence held internally
+remain available. Setup receipts are under
+`artifacts/tyrell-garage-apfs-20261201/`.
+
+The old VM filesystem, its retained stage2 root and external image exports were
+erased; they were not recovered. The old host metadata was archived internally.
+A fresh VZ build VM is now running from the canonical provisioning template,
+with a 224 GiB sparse disk and its Lima home on the external volume. Its corrected
+readiness probe passed, native ARM64 C++ compilation/execution passed, the dpkg
+audit was empty and the canonical image-dependency check verified 25 packages.
+Host storage preflight also passed. Approximately 994 GB remained free.
+
+Fresh seed assembly and runtime qualification are still required before
+selecting a new cohort or building a new image. No new cohort, image or hardware
+qualification is claimed.
+
+## Historical recovery — November 23, 2026
+
+The report below records the earlier recovery and does not describe the reset
+volume's current contents.
 
 Reconnecting the existing `garage` volume restored all **28 project symlinks**:
 the builder backing disk, dependency/download caches, historical test outputs
