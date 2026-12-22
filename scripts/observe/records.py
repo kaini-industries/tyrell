@@ -16,12 +16,33 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "research/tyrell-zero-image-validation.json"
 HARDWARE = ROOT / "image/contracts/tyrell-zero-hardware.json"
+NOV25_EVIDENCE = ROOT / "research/tyrell-zero-nov19-image-validation.json"
+NOV25_HARDWARE = ROOT / "image/contracts/tyrell-zero-hardware-nov19.json"
+# These are reviewed retained records, not user-selectable manifests. A future
+# reference needs its own explicit evidence/contract pins and validation here.
+NAMED_REFERENCES = ("zero-nov25",)
+RETAINED_IDENTITIES = {
+    "legacy-evidence": (24646, "616d50163a30a6cbe65584096e2d9872bcb12e64781c64b27a35e78aad6256b6"),
+    "legacy-hardware": (2973, "9251b81ea7d175600c2dec4565b2a9687e09a4a2c87c36e19ebb4d7d1c903491"),
+    "nov25-evidence": (10450, "7a8fd974347969ed78c1c92a1c9c9161932283b525c96b87cc93f075bc13cd72"),
+    "nov25-hardware": (2973, "725610b8a319f420671a62c75d621c51da3e0a7f195fc3c90c53088fc2d72e6e"),
+}
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}\Z")
 CONDITIONS = ("device_id", "battery_id", "supply", "workload", "display", "audio",
               "network", "peripherals", "policy", "os_settings")
 MAX_JSON = 1024 * 1024
 MAX_SAMPLES = 32 * 1024 * 1024
+BOOT_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z")
+BOOT_UNITS = ("tyrell-zero-boot-state.service", "cardputerzero-diskid.service",
+              "systemd-user-sessions.service", "tyrell-zero-wizard.service", "tyrell-zero-session.service")
+BOOT_TIMESTAMPS = ("InactiveExitTimestampMonotonic", "ExecMainStartTimestampMonotonic",
+                   "ExecMainExitTimestampMonotonic", "ActiveEnterTimestampMonotonic")
+BOOT_PROPERTIES = ("Id", "LoadState", "ActiveState", "SubState", "Result",
+                   "ConditionResult", "InvocationID", *BOOT_TIMESTAMPS)
+BOOT_READ_FAILURES = {"missing", "denied", "unsafe", "oversized", "malformed", "error"}
+BOOT_SYSTEMD_STATUS = {"ok", "partial", "malformed", "not_collected", "timeout", "oversized",
+                       "missing", "denied", "error"}
 
 
 def require(condition, message):
@@ -86,10 +107,52 @@ def save_new(path, data):
         raise
 
 
+def retained(path, identity):
+    """Verify bounded retained bytes before interpreting any reference fields."""
+    expected_bytes, expected_sha = RETAINED_IDENTITIES[identity]
+    raw = read_bytes(path, expected_bytes)
+    require(len(raw) == expected_bytes and sha(raw) == expected_sha,
+            "retained reference evidence/contract changed: " + identity)
+    return raw
+
+
+def hardware_contract(profile):
+    require(isinstance(profile, str) and profile in ("zero", "control") + NAMED_REFERENCES,
+            "unknown reference profile")
+    if profile == "zero-nov25":
+        return decode(retained(NOV25_HARDWARE, "nov25-hardware"))
+    return decode(retained(HARDWARE, "legacy-hardware"))
+
+
 def reference(profile):
-    evidence_raw = read_bytes(EVIDENCE)
+    require(isinstance(profile, str) and profile in ("zero", "control") + NAMED_REFERENCES,
+            "unknown reference profile")
+    hardware = hardware_contract(profile)
+    if profile == "zero-nov25":
+        evidence_raw = retained(NOV25_EVIDENCE, "nov25-evidence")
+        evidence = decode(evidence_raw)
+        # No matched full-source control was built for these bytes. Do not infer
+        # one from the older pair or from the official stock package inventory.
+        require(evidence["acceptance"]["new_matched_control_built"] is False,
+                "November matched control must remain unavailable")
+        package = next(row for row in evidence["packages"]["retained_store_approvals"]
+                       if row["package"] == "tyrell-status")
+        return {"profile": "zero", "id": "zero-nov25",
+                "raw_image_sha256": evidence["raw_image"]["sha256"],
+                "raw_image_bytes": evidence["raw_image"]["bytes"],
+                "export_manifest_sha256": evidence["export"]["host_manifest"]["sha256"],
+                "source_commit": evidence["image_source_commit"],
+                "evidence_path": "research/tyrell-zero-nov19-image-validation.json",
+                "evidence_sha256": sha(evidence_raw), "evidence_bytes": len(evidence_raw),
+                "hardware_contract": {
+                    "path": "image/contracts/tyrell-zero-hardware-nov19.json",
+                    "sha256": RETAINED_IDENTITIES["nov25-hardware"][1],
+                    "bytes": RETAINED_IDENTITIES["nov25-hardware"][0]},
+                "kernel_release": hardware["kernel_release"], "bsp_commit": hardware["bsp_commit"],
+                "app_packages": [{"name": package["package"], "version": package["version"],
+                                  "sha256": package["sha256"]}]}
+    evidence_raw = retained(EVIDENCE, "legacy-evidence")
     evidence = decode(evidence_raw)
-    require(profile in ("zero", "control"), "unknown reference profile")
     image = evidence["zero_image" if profile == "zero" else "full_source_control"]
     common = evidence["input_comparison"]["required_common_inputs"]
     return {"profile": profile, "raw_image_sha256": image["raw_image"]["sha256_after"],
@@ -109,7 +172,7 @@ def prepare(profile, run_id, purpose="f2-baseline"):
             "collection": {"settle_seconds": 60, "duration_seconds": 120,
                            "interval_seconds": 5, "pids": []},
             "acceptance": {row["id"]: {"result": "not-tested", "evidence": []}
-                           for row in load_json(HARDWARE)["capabilities"]},
+                           for row in hardware_contract(profile)["capabilities"]},
             "notes": "Declared export identity is not attestation of the running image. "
                      "Record spare-card write/readback and observed BSP/controller evidence separately."}
 
@@ -123,7 +186,10 @@ def validate_plan(plan):
     require(isinstance(plan["run_id"], str) and ID.fullmatch(plan["run_id"]), "unsafe run ID")
     require(plan["purpose"] in ("f2-baseline", "h1-backlight"), "unknown purpose")
     ref = plan["reference"]
-    require(isinstance(ref, dict) and ref == reference(ref.get("profile")),
+    require(isinstance(ref, dict), "reference must be an object")
+    selected_reference = ref.get("id", ref.get("profile"))
+    expected_reference = reference(selected_reference)
+    require(ref == expected_reference and encoded(ref) == encoded(expected_reference),
             "reference must match the exact retained baseline evidence in this checkout")
     conditions = plan["conditions"]
     require(isinstance(conditions, dict) and set(conditions) == set(CONDITIONS),
@@ -147,7 +213,7 @@ def validate_plan(plan):
             all(type(pid) is int and 1 <= pid <= 4194304 for pid in pids) and
             len(pids) == len(set(pids)), "invalid explicit PID selection")
     acceptance = plan["acceptance"]
-    categories = {row["id"] for row in load_json(HARDWARE)["capabilities"]}
+    categories = {row["id"] for row in hardware_contract(selected_reference)["capabilities"]}
     require(isinstance(acceptance, dict) and set(acceptance) == categories,
             "all fifteen hardware categories must remain explicit")
     # Collecting counters can never turn a hardware gate green. Human observations
@@ -159,6 +225,162 @@ def validate_plan(plan):
 
 def finite(value):
     return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+
+def validate_boot_sample(sample):
+    """Validate the fixed software observations without inferring display readiness."""
+    boot = sample["boot"]
+    require(isinstance(boot, dict) and set(boot) == {
+        "schema", "boot_id", "boot_id_after", "identity_status", "clocks", "session",
+        "systemd", "journal", "physical_readiness"}, "invalid boot observation fields")
+    require(type(boot["schema"]) is int and boot["schema"] == 1, "invalid boot observation schema")
+    for name in ("boot_id", "boot_id_after"):
+        identity = boot[name]
+        require(isinstance(identity, dict), "invalid boot ID reading")
+        if identity.get("status") == "ok":
+            require(set(identity) == {"status", "value"} and isinstance(identity["value"], str)
+                    and BOOT_ID.fullmatch(identity["value"]), "invalid observed boot ID")
+        else:
+            require(set(identity) == {"status"} and identity.get("status") in BOOT_READ_FAILURES,
+                    "invalid missing boot ID status")
+    before, after = boot["boot_id"], boot["boot_id_after"]
+    identity_status = ("unavailable" if before["status"] != "ok" or after["status"] != "ok"
+                       else "ok" if before["value"] == after["value"] else "changed")
+    require(boot["identity_status"] == identity_status, "boot identity status contradicts observations")
+    session = boot["session"]
+    require(isinstance(session, dict), "invalid boot session")
+    if session.get("status") == "ok":
+        modes = {"setup": "setup", "native-ready": "configured", "recovery": "recovery"}
+        require(set(session) == {"status", "mode", "latched_mode", "boot_id"}
+                and isinstance(session["latched_mode"], str) and session["latched_mode"] in modes
+                and session["mode"] == modes[session["latched_mode"]]
+                and before["status"] == "ok" and session["boot_id"] == before["value"],
+                "boot session differs from the observed boot/latch")
+    else:
+        require(set(session) == {"status"} and session.get("status") in
+                BOOT_READ_FAILURES | {"boot_mismatch", "changed"}, "invalid missing boot session status")
+    clocks = boot["clocks"]
+    base = {"clock", "started_us", "finished_us"}
+    require(isinstance(clocks, dict) and set(clocks) in
+            (base, base | {"boottime_started_us", "boottime_finished_us"})
+            and clocks["clock"] == "CLOCK_MONOTONIC", "invalid boot measurement clocks")
+    require(all(type(value) is int and 0 <= value <= 2 ** 64 - 1
+                for name, value in clocks.items() if name != "clock"), "invalid boot measurement timestamp")
+    require(clocks["started_us"] <= clocks["finished_us"], "reversed boot measurement bounds")
+    if "boottime_started_us" in clocks:
+        require(clocks["boottime_started_us"] <= clocks["boottime_finished_us"], "reversed boottime bounds")
+    parent = [sample.get(name) for name in
+              ("monotonic_seconds", "capture_started_seconds", "capture_finished_seconds")]
+    require(all(finite(value) for value in parent) and parent[1] <= parent[2],
+            "missing boot parent measurement bounds")
+    require(parent[0] * 1000000 - 2 <= clocks["started_us"] <= clocks["finished_us"] <=
+            (parent[0] + parent[2] - parent[1]) * 1000000 + 2,
+            "boot measurement exceeds parent capture bounds")
+    systemd = boot["systemd"]
+    require(isinstance(systemd, dict) and set(systemd) == {"status", "units"}
+            and systemd["status"] in BOOT_SYSTEMD_STATUS and isinstance(systemd["units"], dict)
+            and set(systemd["units"]) == set(BOOT_UNITS), "invalid systemd boot unit selection/status")
+    for unit, row in systemd["units"].items():
+        require(isinstance(row, dict) and set(row) == {"status", "properties", "missing_fields"}
+                and row["status"] in BOOT_SYSTEMD_STATUS | {"nonzero", "incomplete", "unsafe"},
+                "invalid systemd unit observation")
+        props, missing = row["properties"], row["missing_fields"]
+        require(isinstance(props, dict) and set(props) <= set(BOOT_PROPERTIES)
+                and isinstance(missing, list) and all(isinstance(name, str) for name in missing)
+                and len(missing) == len(set(missing)) and set(missing) <= set(BOOT_PROPERTIES),
+                "unexpected or duplicate systemd property")
+        if row["status"] == "ok":
+            require(set(props) == set(BOOT_PROPERTIES) and not missing, "incomplete systemd unit labelled ok")
+        elif row["status"] != "malformed":
+            require(set(missing) == set(BOOT_PROPERTIES) - set(props), "systemd missing fields contradict properties")
+        else:
+            require(not props, "malformed systemd unit retained properties")
+        if props:
+            expected_status = ("missing" if props.get("LoadState") == "not-found"
+                               else "incomplete" if missing else "ok")
+            require(row["status"] == expected_status, "systemd unit status contradicts observed properties")
+        for name, value in props.items():
+            if name in BOOT_TIMESTAMPS:
+                require(type(value) is int and 0 <= value <= clocks["finished_us"],
+                        "systemd timestamp exceeds boot measurement bounds")
+            elif name == "Id":
+                require(value == unit, "systemd unit ID mismatch")
+            elif name == "InvocationID":
+                require(isinstance(value, str) and (not value or re.fullmatch(r"[0-9a-f]{32}", value)),
+                        "invalid systemd invocation ID")
+            elif name == "ConditionResult":
+                require(value in ("yes", "no"), "invalid systemd condition result")
+            else:
+                require(isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,63}", value),
+                        "invalid systemd state property")
+        for earlier, later in ((BOOT_TIMESTAMPS[0], BOOT_TIMESTAMPS[1]),
+                               (BOOT_TIMESTAMPS[0], BOOT_TIMESTAMPS[3])):
+            require(not props.get(earlier) or not props.get(later) or props[earlier] <= props[later],
+                    "reversed systemd boot timestamps")
+        if props.get("ActiveState") in ("inactive", "failed"):
+            require(not props.get(BOOT_TIMESTAMPS[1]) or not props.get(BOOT_TIMESTAMPS[2])
+                    or props[BOOT_TIMESTAMPS[1]] <= props[BOOT_TIMESTAMPS[2]], "reversed systemd exit timestamps")
+    require(systemd["status"] != "ok" or all(row["status"] == "ok" for row in systemd["units"].values()),
+            "incomplete systemd observations labelled ok")
+    journal = boot["journal"]
+    require(isinstance(journal, dict) and set(journal) == {"status", "reason"}
+            and journal["status"] == "not_collected" and isinstance(journal["reason"], str)
+            and 0 < len(journal["reason"]) <= 2048 and not any(ord(c) < 32 for c in journal["reason"]),
+            "journal availability must remain explicitly unobserved")
+    require(boot["physical_readiness"] == "operator_record_required",
+            "software milestones cannot grant physical readiness")
+    return boot
+
+
+def validate_boot_observation(result, samples):
+    summary = result.get("boot_observation")
+    if "boot_observation" not in result:
+        require(not any("boot" in sample for sample in samples), "boot samples lack their observation summary")
+        return
+    require(isinstance(summary, dict), "invalid boot observation summary")
+    expected = {"schema": 1, "enabled": True, "status": "incomplete", "boot_id": None,
+                "session_mode": None, "unit_invocation_changed": [], "missing_or_invalid_samples": 0,
+                "systemd_excludes_firmware_time": True, "physical_readiness": "operator_record_required",
+                "journal": "not_collected"}
+    invocations = {}
+    previous = None
+    for sample in samples:
+        if "boot" not in sample:
+            require(sample.get("snapshot_failed") is True and result["status"] != "completed",
+                    "missing boot sample without a failed snapshot")
+            expected["missing_or_invalid_samples"] += 1
+            continue
+        boot = validate_boot_sample(sample)
+        clocks = boot["clocks"]
+        # A reboot legitimately resets monotonic time in a failed observation;
+        # stable-boot observations must keep their measurement windows ordered.
+        boot_id = boot["boot_id"].get("value")
+        if previous and previous[0] == boot_id and boot_id is not None:
+            require(clocks["started_us"] >= previous[1], "nonmonotonic boot measurement windows")
+        previous = (boot_id, clocks["finished_us"])
+        session = boot["session"]
+        invalid_identity = (boot["identity_status"] != "ok" or
+                            expected["boot_id"] is not None and boot_id != expected["boot_id"] or
+                            session["status"] != "ok" or expected["session_mode"] is not None
+                            and session.get("mode") != expected["session_mode"])
+        require(result["status"] != "completed" or not invalid_identity,
+                "completed boot observation has a missing/changed boot or session")
+        if expected["boot_id"] is None:
+            expected["boot_id"] = boot_id
+        if expected["session_mode"] is None and session["status"] == "ok":
+            expected["session_mode"] = session["mode"]
+        if invalid_identity or boot["systemd"]["status"] != "ok":
+            expected["missing_or_invalid_samples"] += 1
+        for unit, row in boot["systemd"]["units"].items():
+            invocation = row["properties"].get("InvocationID")
+            if invocation and invocation != "0" * 32:
+                if unit in invocations and invocation != invocations[unit] and unit not in expected["unit_invocation_changed"]:
+                    expected["unit_invocation_changed"].append(unit)
+                invocations[unit] = invocation
+    if result["status"] == "completed" and samples and not expected["missing_or_invalid_samples"] and not expected["unit_invocation_changed"]:
+        expected["status"] = "observed"
+    expected["unit_invocation_changed"].sort()
+    require(summary == expected and encoded(summary) == encoded(expected), "boot observation summary differs from evidence")
 
 
 def inspect_bundle(directory):
@@ -215,7 +437,8 @@ def inspect_bundle(directory):
         for name, reading in sample["readings"].items():
             require(isinstance(name, str) and (name.startswith("/") or name == "collector") and isinstance(reading, dict),
                     "invalid reading")
-            require(reading.get("status") in {"ok", "missing", "denied", "unsafe", "oversized", "timeout", "error"},
+            require(reading.get("status") in {"ok", "missing", "denied", "unsafe", "oversized", "timeout", "error"}
+                    or name == "collector" and reading.get("status") == "cancelled",
                     "unknown reading status")
             if "raw" in reading:
                 require(reading["status"] == "ok" and isinstance(reading["raw"], str), "invalid raw reading")
@@ -237,6 +460,7 @@ def inspect_bundle(directory):
             "collector and record validator must be identified")
     for name, value in tools.items():
         require(isinstance(value, str) and SHA.fullmatch(value), "invalid tool digest")
+    validate_boot_observation(result, samples)
     return plan, result, samples
 
 
@@ -328,6 +552,8 @@ def effective_controls(samples):
 def compare(zero_directory, control_directory):
     runs = [inspect_bundle(zero_directory), inspect_bundle(control_directory)]
     reasons = []
+    if any("id" in plan["reference"] for plan, _, _ in runs):
+        reasons.append("selected reference has no retained matched control; November and older runs cannot be compared")
     if [plan["reference"]["profile"] for plan, _, _ in runs] != ["zero", "control"]:
         reasons.append("select one Zero run and one matched full-source control")
     for plan, result, samples in runs:
@@ -382,7 +608,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
     create = actions.add_parser("prepare")
-    create.add_argument("--profile", choices=("zero", "control"), required=True)
+    reference_choice = create.add_mutually_exclusive_group(required=True)
+    reference_choice.add_argument("--profile", choices=("zero", "control"))
+    reference_choice.add_argument("--reference", choices=NAMED_REFERENCES)
     create.add_argument("--run-id", required=True)
     create.add_argument("--purpose", choices=("f2-baseline", "h1-backlight"), default="f2-baseline")
     create.add_argument("--output", type=Path, required=True)
@@ -397,7 +625,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.action == "prepare":
-            result = prepare(args.profile, args.run_id, args.purpose)
+            result = prepare(args.reference or args.profile, args.run_id, args.purpose)
             save_new(args.output, result)
             print("Prepared template; fill every UNRECORDED condition before collecting.")
         elif args.action == "validate":
@@ -406,7 +634,9 @@ def main():
                 print("Plan valid; no hardware or release acceptance.")
             else:
                 _, result, _ = inspect_bundle(args.bundle)
-                print("Bundle integrity valid; collection status: " + result["status"] + "; no hardware or release acceptance.")
+                boot_status = ("; boot milestones: " + result["boot_observation"]["status"]
+                               if "boot_observation" in result else "")
+                print("Bundle integrity valid; collection status: " + result["status"] + boot_status + "; no hardware or release acceptance.")
                 return 0 if result["status"] == "completed" else 2
         else:
             result = compare(args.zero, args.control)

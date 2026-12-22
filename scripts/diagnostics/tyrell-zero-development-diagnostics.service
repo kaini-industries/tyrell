@@ -1,0 +1,29 @@
+[Unit]
+Description=Bounded Tyrell Zero development boot diagnostics
+After=systemd-journald.service
+ConditionPathExists=/etc/tyrell-diagnostic.json
+
+[Service]
+Type=exec
+ExecStart=/usr/libexec/tyrell-zero-development-diagnostics boot
+RuntimeMaxSec=135
+TimeoutStopSec=3
+Restart=no
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+LogsDirectory=tyrell-zero-development
+LogsDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/log/tyrell-zero-development
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

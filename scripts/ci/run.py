@@ -31,6 +31,7 @@ PYTHON_GROUPS = (
     ("scripts/release/tests", "test*.py"),
     ("packages/tyrell-catalog/tests", "test*.py"),
     ("scripts/observe/tests", "test*.py"),
+    ("scripts/diagnostics/tests", "test*.py"),
     ("scripts/power/tests", "test*.py"),
     ("scripts/panel/tests", "test*.py"),
     ("packages/tyrell-video-handoff/tests", "test*.py"),
